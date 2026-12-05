@@ -12,14 +12,18 @@ Track: **Solana — Money That Moves**
 
 ## What we built today
 
-- **Synthetic structuring generator** (`ringer.py`): fan-out / fan-in laundering (source → N mules → collector) mixed with honest look-alikes: payroll (fan-out), exchange sweep (fan-in) and peer-to-peer noise.
+- **Synthetic laundering generator** (`ringer.py`): two attack patterns mixed with honest look-alikes (payroll fan-out, exchange sweep fan-in, peer-to-peer noise):
+  - **Fan-out / fan-in**: source → N mules → collector.
+  - **Peel chain**: 5–15 hops, each forwarding 90–97% to a fresh wallet and peeling the rest to a side wallet, with randomised timing. Peel chains appear only in randomised data (Model B training and the exam).
 - **Private mode** (on by default): amount-based features are withheld from the detector, mirroring Privacy Rings.
 - **Wallet features**: degree, tx counts, wallet age, hop gap, shared funder count, same-second cohort, top-destination share and pass-through ratio (public mode only).
 - **Model A vs Model B** (XGBoost): A is trained on *unrandomised* data with a fixed-timing simulator quirk; B is trained on *randomised* data.
-- **Hidden exam**: drawn from a shifted, harder, randomised generator using a secret seed (`secrets.randbits`) that is fresh every run. Exam labels are never written to disk.
+- **Hidden exam**: 5 fresh exams per run, each from its own secret seed (`secrets.randbits`), drawn from a shifted, harder, randomised generator. The reported score is the mean, with the min–max range. Exam labels are never written to disk.
+- **Coverage map**: per fraud pattern, the share of attacker wallets caught and the share of fraud value that escaped, pooled over the 5 exams. Any pattern with a catch rate under 70% gets a "Weak on <pattern>" hint.
 - **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is computed by `ringer_score()`.
 - **Developer metrics** in `results.json`: precision, recall, F1, accuracy, confusion matrix, precision-recall curve, full feature weights, and score histograms by true label.
 - **Insights**: rule-based hints on what to fix next.
+- **MCP server** (`mcp-server/`, TypeScript, stdio). Three tools: `generate_training_data`, `run_exam` (summary only, never labels or per-wallet exam results) and `get_insights`. Tested end to end with `node mcp-server/test-client.mjs`.
 - **A real laundering pattern on Solana devnet** (`fanout.mjs`): 1 source → 12 temporary mule wallets → 1 collector. Model B then scores those wallets (`ringer.py --devnet`).
 - **Demo UI** (`demo-ui/`): a single page that reads `results.json`, `devnet_tx.csv` and `devnet_scores.csv`.
 
@@ -30,17 +34,26 @@ These numbers come from the committed `results.json` (private mode on). Each mod
 | Model | Practice | Exam (mean of 5) | Exam range | Overfit gap | Escape rate | False alarms | Precision / Recall / F1 (last exam) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A: unrandomised training | 100.0 | **0.0** | 0.0–0.0 | 100.0 pts | 100% | 0.00% | 0.00 / 0.00 / 0.00 |
-| B: randomised training | 99.8 | **77.1** | 59.8–85.2 | 22.8 pts | 22.8% | 0.24% | 1.00 / 0.90 / 0.95 |
+| B: randomised training | 99.9 | **86.7** | 83.3–90.4 | 13.3 pts | 13.0% | 0.38% | 1.00 / 0.86 / 0.92 |
 
-Per-exam scores for Model B: 80.5, 81.4, 85.2, 78.5 and 59.8.
+Per-exam scores for Model B: 89.1, 86.0, 83.3, 90.4 and 84.5.
 
-- **Model A** looks perfect in practice but catches nothing on any of the 5 hidden exams (last exam: TP 0, FN 4,208). 98% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud.
-- **Model B** generalises much better (last exam: TP 3,788, FP 10, FN 420). Its top features are `age_seconds` (0.58) and `shared_funder_count` (0.27). There's still a 22.8-point gap, and one exam fell to 59.8, so there's real work left.
-- Mean escaped value per exam is in synthetic units: $4,099,032 for Model A and $919,589 for Model B.
+**Coverage map** (pooled over the 5 exams):
+
+| Pattern | Model A caught | Model A value escaped | Model B caught | Model B value escaped |
+| --- | --- | --- | --- | --- |
+| `fan_out_fan_in` | 0% | 100% | 89.2% | 32.6% |
+| `peel_chain` | 0% | 100% | 100% | 0% |
+
+- **Model A** looks perfect in practice but catches nothing on any of the 5 hidden exams (last exam: TP 0, FN 2,643). 98.5% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud. It never saw a peel chain in training.
+- **Model B** generalises much better (last exam: TP 2,277, FP 9, FN 366). Its top features are `median_hop_gap_s` (0.44) and `shared_funder_count` (0.32).
+  - Its weak spot is fan-out / fan-in: 89% of those wallets are caught, but 33% of the fraud value still escapes.
+  - It catches every peel-chain wallet on these exams. Peel chains were in its training data, so this isn't evidence it would generalise to fraud types it hasn't seen.
+- Mean escaped value per exam is in synthetic units: $8,321,300 for Model A and $1,057,476 for Model B.
 
 ### Real Solana devnet run
 
-Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`). It flagged **13 of 14** at a score of 0.5 or higher: all 12 mules (0.998) and the collector (0.978). The **source wallet was not flagged** (0.02). Each mule moved 0.002 devnet SOL.
+Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`, re-scored with the current Model B). It flagged **12 of 14** at a score of 0.5 or higher, and all 12 were mule wallets (score 1.00). Two wallets were **not flagged**: the collector (0.02) and the source (0.19). An earlier Model B, trained before peel chains were added, also flagged the collector (13 of 14). Each mule moved 0.002 devnet SOL.
 
 ## Solana devnet proof
 
@@ -65,11 +78,22 @@ python -m http.server 8000              # then open http://localhost:8000/demo-u
 
 Add `--public` to `ringer.py` to make amounts visible (private mode off).
 
+## Use from Claude Code
+
+```bash
+npm run mcp:build                                   # installs and compiles mcp-server/
+claude mcp add redmule -- node mcp-server/dist/index.js
+node mcp-server/test-client.mjs                     # optional: calls all 3 tools and checks they return valid JSON
+```
+
+The server runs `python3 ringer.py` from the repo root. Set `REDMULE_PYTHON` to use a different Python.
+
 ## What is mocked / not built yet
 
 - **The exam runs locally** inside `ringer.py`. In production it would run on a remote server the agent can't read, and today's local version doesn't give that protection.
-- **Roadmap, not built:** MCP server for Claude Code / Cursor, remote exam server, cheat scanner, company schema mapping, extra fraud types (new-sender, address poisoning, post-drain dispersal and others), Upbit replay, `focus_from_exam` targeted data generation, and a GitHub "RedMule Verified" check.
+- **Roadmap, not built:** remote exam server, cheat scanner, company schema mapping, extra fraud types beyond fan-out / fan-in and peel chain (new-sender, address poisoning, post-drain dispersal and others), Upbit replay, `focus_from_exam` targeted data generation, and a GitHub "RedMule Verified" check.
 - The generator builds transactions in memory (it doesn't run them on LiteSVM). Only the 12-mule demo pattern ran on-chain, on devnet.
+- The MCP server is minimal: it runs the local `ringer.py`, and its "hidden" exam is only hidden by convention because it runs on your own machine. It doesn't do schema mapping or cheat scanning, and `focus_from_exam` isn't implemented.
 - `pay.mjs` / `guard.mjs` are a separate invoice-payment guard experiment. Its risk scorer is a keyword placeholder, not the trained model.
 
 ## Safety
@@ -89,7 +113,7 @@ Add `--public` to `ringer.py` to make amounts visible (private mode off).
 
 Only the README spec, which is kept below under "Vision / roadmap". All code was written today.
 
-Libraries used: [@solana/web3.js](https://github.com/solana-labs/solana-web3.js), [xgboost](https://xgboost.ai), [pandas](https://pandas.pydata.org), [numpy](https://numpy.org), [Three.js](https://threejs.org) (via 3d-force-graph) and [Chart.js](https://www.chartjs.org).
+Libraries used: [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk), [@solana/web3.js](https://github.com/solana-labs/solana-web3.js), [xgboost](https://xgboost.ai), [pandas](https://pandas.pydata.org), [numpy](https://numpy.org), [Three.js](https://threejs.org) (via 3d-force-graph) and [Chart.js](https://www.chartjs.org).
 
 ---
 
