@@ -616,10 +616,12 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
   draw(null); matrix(null);
   const data = fetch('sample_scores.json', { cache:'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const pct = (a, b) => (b ? (100 * a / b).toFixed(1) + '%' : '–');
-  window.realRun = async (title) => {
+  const evaluate = (S, scores) => { let tp = 0, fp = 0, fn = 0, tn = 0; S.fraud.forEach((y, i) => { const f = scores[i] >= th; if (y) f ? tp++ : fn++; else f ? fp++ : tn++; });
+    const p = tp / (tp + fp || 1), r = tp / (tp + fn || 1); return { tp, fp, fn, tn, precision:p, recall:r, f1: tp ? 2 * p * r / (p + r) : 0, far: fp / (fp + tn || 1) }; };
+  window.realRun = async (title, step) => {
     const S = await data;
-    if (!S) { sec.querySelector('#realMeta').textContent = 'sample_scores.json was not found.'; return; }
-    const m = S.models[model], flag = m.scores.map((x) => x >= th);
+    if (!S) { sec.querySelector('#realMeta').textContent = 'sample_scores.json was not found.'; return null; }
+    const m = step || S.models[model], flag = m.scores.map((x) => x >= th);
     let tp = 0, fp = 0, fn = 0, tn = 0;
     S.fraud.forEach((y, i) => { if (y) flag[i] ? tp++ : fn++; else flag[i] ? fp++ : tn++; });
     // the 78 receivers in the graph, matched by the first and last four characters of the address
@@ -628,8 +630,55 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
     const prec = tp / (tp + fp || 1), rec = tp / (tp + fn || 1);
     draw([tp, fn, fp, pct(tp, tp + fp), pct(tp, tp + fn), tp ? (2 * prec * rec / (prec + rec)).toFixed(3) : '0.000', pct(fp, fp + tn), `${escaped.toFixed(2)} <small>of ${total.toFixed(2)} tokens</small>`]);
     matrix([tp, fn, fp, tn]);
-    sec.querySelector('#realMeta').textContent = `${title} · model ${M[model].name} (${m.rows ? 'trained on ' + m.rows.toLocaleString() + ' wallets, ' + m.trained_on : m.trained_on}) · threshold ${th.toFixed(2)} · ${S.fraud.length} test wallets · synthetic data · escaped value covers the 78 receivers in the graph`;
+    sec.querySelector('#realMeta').textContent = `${title} · ${step ? step.change : 'model ' + M[model].name} (${m.rows ? 'trained on ' + m.rows.toLocaleString() + ' wallets, ' + m.trained_on : m.trained_on}) · threshold ${th.toFixed(2)} · ${S.fraud.length} test wallets · synthetic data · escaped value covers the 78 receivers in the graph`;
     window.flowUpdate?.(title, missed);
+    return { ...evaluate(S, m.scores), escaped };
+  };
+  /* metric chart: one point per iteration */
+  const chart = document.createElement('div'); chart.id = 'iterChart'; sec.append(chart);
+  const SERIES = [['Precision', 'precision', '#22D3EE'], ['Recall', 'recall', '#34D399'], ['F1', 'f1', '#FBBF24'], ['False-alarm rate', 'far', '#FB7185']];
+  const plot = (pts) => {
+    const W = 900, H = 300, L = 46, R_ = 24, T = 14, B = 34, x = (i) => L + i * (W - L - R_) / 4, y = (v) => T + (1 - v) * (H - T - B);
+    chart.innerHTML = `<h3>Metrics by iteration</h3><p>${SERIES.map(([n, , c]) => `<span style="color:${c};margin-right:16px">● ${n}</span>`).join('')}</p>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
+      ${[0, .25, .5, .75, 1].map((v) => `<line x1="${L}" x2="${W - R_}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8B93A7">${v * 100}%</text>`).join('')}
+      ${['Baseline', 'Iter 1', 'Iter 2', 'Iter 3', 'Iter 4'].map((n, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#8B93A7">${n}</text>`).join('')}
+      ${SERIES.map(([n, k, c]) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map((v, i) => x(i) + ',' + y(v[k])).join(' ')}"/>` + pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v[k])}" r="4" fill="${c}"><title>${n}: ${(v[k] * 100).toFixed(1)}%</title></circle>`).join('')).join('')}
+      </svg>${pts.length ? `<div class="scroll"><table><tr><th>Iteration</th>${SERIES.map((q) => `<th>${q[0]}</th>`).join('')}<th>Missed</th></tr>${pts.map((v) => `<tr><td>${v.name}: ${v.change}</td>${SERIES.map((q) => `<td>${(v[q[1]] * 100).toFixed(1)}%</td>`).join('')}<td>${v.fn}</td></tr>`).join('')}</table></div>` : '<p class="dim">Press Auto mode to fill this chart.</p>'}`;
+  };
+  plot([]);
+  /* Auto mode: replay the really trained models, one per iteration */
+  const auto = document.getElementById('auto'), loop = document.getElementById('loop');
+  let running = false;
+  auto.onclick = async () => {
+    if (running) { running = false; return; }
+    const S = await data; if (!S?.iterations) return;
+    running = true; auto.textContent = '■ Stop'; loop.hidden = false;
+    loop.querySelector('h2').innerHTML = 'Auto mode: one trained model per iteration <span class="pill">pre-trained, replayed</span>';
+    [board, hist].forEach((x) => { x.style.display = 'none'; });
+    const log = loop.querySelector('#log'), its = loop.querySelector('#its'), stages = [...loop.querySelectorAll('.stage')];
+    ['1 Add change', '2 Train', '3 Score', '4 Compare', '5 Next'].forEach((t, i) => { stages[i].textContent = t; });
+    log.textContent = ''; its.innerHTML = '<tr><th>Iteration</th><th>Recall</th><th>Precision</th><th>Missed</th></tr>';
+    const say = (t) => { log.textContent += t + '\n'; log.scrollTop = log.scrollHeight; };
+    const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); if (!running) throw 0; };
+    const stage = (i) => stages.forEach((x, k) => x.classList.toggle('now', k === i));
+    document.getElementById('flow').scrollIntoView({ behavior:'smooth' });
+    const pts = []; plot(pts);
+    const pc = (v) => (v * 100).toFixed(1) + '%';
+    try {
+      for (const step of S.iterations) {
+        say(`${step.name}: ${step.change}`); stage(0); await wait(700);
+        stage(1); say(step.rows ? `  Trained on ${step.rows.toLocaleString()} wallets, ${step.features} features` : '  No training'); await wait(700);
+        stage(2); const v = await window.realRun(step.name, step); await wait(900);
+        stage(3); const prev = pts.at(-1);
+        pts.push({ ...v, name: step.name, change: step.change }); plot(pts);
+        say(`  Recall ${pc(v.recall)}, precision ${pc(v.precision)}, missed ${v.fn}` + (prev ? ` (was ${prev.fn})` : ''));
+        const tr = its.insertRow(); [step.name, pc(v.recall), pc(v.precision), v.fn].forEach((c) => { tr.insertCell().textContent = c; });
+        stage(4); await wait(2200);
+      }
+      say('Done. A developer reviews the result before release.');
+    } catch (e) { say('Stopped.'); }
+    stage(-1); running = false; auto.textContent = '⟳ Auto mode';
   };
 })();
 </script>
