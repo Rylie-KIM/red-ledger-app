@@ -5,14 +5,18 @@
   "description": "Find the fraud your detector misses, then generate the training data to fix it.",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "build": "pnpm -r --filter ./packages/exam-server --filter ./packages/mcp-server build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "exam-server": "pnpm --filter @redmule/exam-server dev",
+    "mcp:build": "npm --prefix mcp-server install && npm --prefix mcp-server run build",
+    "mcp:start": "node mcp-server/dist/index.js"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.99.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
@@ -22,8 +26,6 @@
     "vitest": "^3.2.7"
   },
   "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
+    "onlyBuiltDependencies": ["esbuild"]
   }
 }
