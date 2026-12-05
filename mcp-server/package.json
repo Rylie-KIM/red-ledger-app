@@ -7,7 +7,8 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "node test-client.mjs"
+    "test": "node test-client.mjs",
+    "test:mock": "node test-mock.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

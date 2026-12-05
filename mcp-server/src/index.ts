@@ -139,8 +139,15 @@ const LOCAL_SUMMARY_KEYS = [
 const LOCAL_INSIGHT_KEYS = ["hints", "coverage", "top_features"];
 const EXAM_SUMMARY_KEYS = [
   "run_id",
+  "model_id",
   "model_name",
   "redmule_score",
+  "runs",
+  "score_mean",
+  "score_min",
+  "score_max",
+  "sub_scores",
+  "time_to_detect",
   "practice",
   "overfit_gap",
   "escape_rate",
@@ -149,6 +156,35 @@ const EXAM_SUMMARY_KEYS = [
   "hints",
   "attempts_left",
 ];
+
+const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
+
+// Exam reports must stay aggregate: drop any nested arrays/objects (e.g. wallet lists) and label-like keys.
+const BANNED_KEYS = new Set(["label", "labels", "is_fraud", "wallets_list", "predictions", "per_wallet", "scores"]);
+
+function scalarsOnly(v: unknown): unknown {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return isScalar(v) ? v : undefined;
+  const out: Json = {};
+  for (const [k, val] of Object.entries(v as Json)) if (!BANNED_KEYS.has(k) && isScalar(val)) out[k] = val;
+  return out;
+}
+
+function sanitizeExam(report: Json): Json {
+  const out = pick(report, EXAM_SUMMARY_KEYS);
+  if (Array.isArray(out.coverage)) out.coverage = out.coverage.map(scalarsOnly);
+  if (Array.isArray(out.hints)) out.hints = out.hints.filter((h) => typeof h === "string");
+  if (Array.isArray(out.sub_scores)) out.sub_scores = out.sub_scores.filter((x) => typeof x === "number");
+  if (out.time_to_detect !== undefined) out.time_to_detect = scalarsOnly(out.time_to_detect);
+  return out;
+}
+
+function normalisePatterns(patterns: Record<string, number> | string[] | undefined): Record<string, number> | undefined {
+  if (!patterns) return undefined;
+  if (!Array.isArray(patterns)) return patterns;
+  const uniq = [...new Set(patterns)];
+  if (uniq.length === 0) return undefined;
+  return Object.fromEntries(uniq.map((p) => [p, 1 / uniq.length]));
+}
 
 function mapModels(results: Json, keys: string[]): Json {
   const models = (results.models ?? {}) as Record<string, Json>;
@@ -192,9 +228,11 @@ server.registerTool(
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
       randomised: z.boolean().default(true).describe("Randomise fraud patterns; false = fixed patterns"),
       patterns: z
-        .record(z.string(), z.number().min(0))
+        .union([z.record(z.string(), z.number().min(0)), z.array(z.string().min(1)).min(1)])
         .optional()
-        .describe('Pattern weights, e.g. {"fan_out_fan_in": 0.3, "peel_chain": 0.7}'),
+        .describe(
+          'Pattern weights, e.g. {"fan_out_fan_in": 0.3, "peel_chain": 0.2, "structuring": 0.5}, or a list of pattern names for equal weights. Known patterns: fan_out_fan_in, peel_chain, structuring',
+        ),
       focus_from_exam: z.number().int().optional().describe("run_id of an exam whose weak coverage should drive pattern weights"),
     },
   },
@@ -202,7 +240,8 @@ server.registerTool(
     withFallback(
       () => {
         const body: Json = { n_scenarios, private_mode, randomised };
-        if (patterns) body.patterns = patterns;
+        const weights = normalisePatterns(patterns);
+        if (weights) body.patterns = weights;
         if (focus_from_exam !== undefined) body.focus_from_exam = focus_from_exam;
         return api("POST", "/api/train/generate", body);
       },
@@ -227,17 +266,19 @@ server.registerTool(
   "train_model",
   {
     description:
-      "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Use after generate_training_data and before run_exam.",
+      "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Returns model_id. Use after generate_training_data and before run_exam.",
     inputSchema: {
       model_name: z.string().min(1).describe("Name to save the model under"),
+      dataset_ids: z.array(z.number().int()).optional().describe("dataset_id values from generate_training_data to train on"),
       base_model: z.string().optional().describe("Existing model whose training files are included"),
       train_files: z.array(z.string()).optional().describe("Training CSV paths; default = latest generated dataset"),
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
     },
   },
-  async ({ model_name, base_model, train_files, private_mode }) =>
+  async ({ model_name, dataset_ids, base_model, train_files, private_mode }) =>
     withFallback(() => {
       const body: Json = { model_name, private_mode };
+      if (dataset_ids && dataset_ids.length > 0) body.dataset_ids = dataset_ids;
       if (base_model) body.base_model = base_model;
       if (train_files) body.train_files = train_files;
       return api("POST", "/api/models/train", body);
@@ -250,7 +291,9 @@ server.registerTool(
     description:
       "Score a saved model on a fresh secret exam from the exam server and return a summary (score, overfit gap, coverage, hints). Use to measure a detector after training; exams are rate limited.",
     inputSchema: {
-      model_name: z.string().default("B-randomised").describe("Saved model to examine"),
+      model_id: z.number().int().optional().describe("model_id of the saved model to examine (takes precedence over model_name)"),
+      model_name: z.string().optional().describe('Saved model name to examine (default "B-randomised" when no model_id)'),
+      runs: z.number().int().min(1).max(5).optional().describe("Number of independent hidden sub-exams (1..5); score is their mean"),
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
       demo_seed: z
         .number()
@@ -259,11 +302,14 @@ server.registerTool(
         .describe("Local-fallback only: fixed seed for reproducible demos; ignored by the API exam server"),
     },
   },
-  async ({ model_name, private_mode, demo_seed }) =>
+  async ({ model_id, model_name, runs, private_mode, demo_seed }) =>
     withFallback(
       async () => {
-        const report = (await api("POST", "/api/exam/run", { model_name, private_mode })) as Json;
-        const out = pick(report, EXAM_SUMMARY_KEYS);
+        const body: Json = { private_mode };
+        if (model_id !== undefined) body.model_id = model_id;
+        else body.model_name = model_name ?? "B-randomised";
+        if (runs !== undefined) body.runs = runs;
+        const out = sanitizeExam((await api("POST", "/api/exam/run", body)) as Json);
         if (demo_seed !== undefined) out.note = "demo_seed ignored: the API exam server always uses fresh secret seeds";
         return out;
       },
@@ -273,7 +319,7 @@ server.registerTool(
         await runRinger(args);
         const results = await readResults();
         const summary: Json = {
-          note: `local fallback trains and examines ringer.py models A and B; model_name "${model_name}" is not used`,
+          note: `local fallback trains and examines ringer.py models A and B; ${model_id !== undefined ? `model_id ${model_id}` : `model_name "${model_name ?? "B-randomised"}"`}${runs !== undefined ? " and runs" : ""} not used`,
           private_mode: results.private_mode ?? private_mode,
         };
         if (results.demo_seed !== undefined) summary.demo_seed = results.demo_seed;
@@ -293,7 +339,11 @@ server.registerTool(
   },
   async () =>
     withFallback(
-      () => api("GET", "/api/insights/latest"),
+      async () => {
+        const res = (await api("GET", "/api/insights/latest")) as Json;
+        if (res && Array.isArray(res.coverage)) res.coverage = res.coverage.map(scalarsOnly);
+        return res;
+      },
       async () => {
         const results = await readResults();
         return { source: "results.json", models: mapModels(results, LOCAL_INSIGHT_KEYS) };

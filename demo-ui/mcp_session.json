@@ -10,7 +10,7 @@
       },
       {
         "name": "train_model",
-        "description": "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Use after generate_training_data and before run_exam."
+        "description": "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Returns model_id. Use after generate_training_data and before run_exam."
       },
       {
         "name": "run_exam",
@@ -41,7 +41,80 @@
     "isError": false,
     "result": {
       "mode": "api",
-      "runs": []
+      "runs": [
+        {
+          "id": 6,
+          "created_at": "2026-12-05T15:20:52+00:00",
+          "model_id": 6,
+          "model_name": "starter-fanout-only-v2",
+          "redmule_score": 83.5,
+          "escape_rate": 0.161,
+          "false_alarm_rate": 0.0041,
+          "overfit_gap": 16.4,
+          "practice": 99.9,
+          "private_mode": true
+        },
+        {
+          "id": 5,
+          "created_at": "2026-12-05T15:20:49+00:00",
+          "model_id": 3,
+          "model_name": "starter-fanout-only",
+          "redmule_score": 38.1,
+          "escape_rate": 0.618,
+          "false_alarm_rate": 0.0018,
+          "overfit_gap": 61.8,
+          "practice": 99.9,
+          "private_mode": true
+        },
+        {
+          "id": 4,
+          "created_at": "2026-12-05T15:20:47+00:00",
+          "model_id": 5,
+          "model_name": "starter-proof-v2",
+          "redmule_score": 83.8,
+          "escape_rate": 0.16,
+          "false_alarm_rate": 0.002,
+          "overfit_gap": 16.1,
+          "practice": 99.9,
+          "private_mode": true
+        },
+        {
+          "id": 3,
+          "created_at": "2026-12-05T15:20:47+00:00",
+          "model_id": 3,
+          "model_name": "starter-fanout-only",
+          "redmule_score": 29,
+          "escape_rate": 0.71,
+          "false_alarm_rate": 0.0013,
+          "overfit_gap": 70.9,
+          "practice": 99.9,
+          "private_mode": true
+        },
+        {
+          "id": 2,
+          "created_at": "2026-12-05T15:20:34+00:00",
+          "model_id": 4,
+          "model_name": "starter-fanout-only-it1796484034",
+          "redmule_score": 73,
+          "escape_rate": 0.268,
+          "false_alarm_rate": 0.003,
+          "overfit_gap": 26.8,
+          "practice": 99.8,
+          "private_mode": true
+        },
+        {
+          "id": 1,
+          "created_at": "2026-12-05T15:20:34+00:00",
+          "model_id": 3,
+          "model_name": "starter-fanout-only",
+          "redmule_score": 40,
+          "escape_rate": 0.599,
+          "false_alarm_rate": 0.0017,
+          "overfit_gap": 59.9,
+          "practice": 99.9,
+          "private_mode": true
+        }
+      ]
     }
   },
   {
@@ -53,32 +126,52 @@
     "isError": false,
     "result": {
       "mode": "api",
-      "run_id": 1,
+      "run_id": 7,
+      "model_id": 3,
       "model_name": "starter-fanout-only",
-      "redmule_score": 23.8,
+      "redmule_score": 43.1,
+      "runs": 1,
+      "score_mean": 43.1,
+      "score_min": 43.1,
+      "score_max": 43.1,
+      "sub_scores": [],
+      "time_to_detect": {
+        "median_seconds_before_cashout": 37116.5,
+        "caught_before_cashout_share": 0.8
+      },
       "practice": 99.9,
-      "overfit_gap": 76.1,
-      "escape_rate": 0.762,
-      "false_alarm_rate": 0.0016,
+      "overfit_gap": 56.8,
+      "escape_rate": 0.567,
+      "false_alarm_rate": 0.0033,
       "coverage": [
         {
           "pattern": "fan_out_fan_in",
-          "wallets": 3004,
-          "caught": 0.977,
-          "escaped_value_share": 0.118
+          "wallets": 1616,
+          "caught": 0.996,
+          "caught_pct": 99.6,
+          "escaped_value_share": 0.071
         },
         {
           "pattern": "peel_chain",
-          "wallets": 169,
+          "wallets": 80,
           "caught": 0,
+          "caught_pct": 0,
           "escaped_value_share": 1
+        },
+        {
+          "pattern": "structuring",
+          "wallets": 299,
+          "caught": 0.602,
+          "caught_pct": 60.2,
+          "escaped_value_share": 0.522
         }
       ],
       "hints": [
         "Weak on peel_chain (0% caught): generate targeted training data",
+        "Weak on structuring (60% caught): generate targeted training data",
         "Private mode: amount-based features are blind. Rely on network shape and timing."
       ],
-      "attempts_left": 29
+      "attempts_left": 23
     }
   },
   {
@@ -88,57 +181,71 @@
     "isError": false,
     "result": {
       "mode": "api",
-      "run_id": 1,
+      "run_id": 7,
+      "model_id": 3,
       "model_name": "starter-fanout-only",
       "hints": [
         "Weak on peel_chain (0% caught): generate targeted training data",
+        "Weak on structuring (60% caught): generate targeted training data",
         "Private mode: amount-based features are blind. Rely on network shape and timing."
       ],
       "coverage": [
         {
           "pattern": "fan_out_fan_in",
-          "wallets": 3004,
-          "caught": 0.977,
-          "escaped_value_share": 0.118
+          "wallets": 1616,
+          "caught": 0.996,
+          "caught_pct": 99.6,
+          "escaped_value_share": 0.071
         },
         {
           "pattern": "peel_chain",
-          "wallets": 169,
+          "wallets": 80,
           "caught": 0,
+          "caught_pct": 0,
           "escaped_value_share": 1
+        },
+        {
+          "pattern": "structuring",
+          "wallets": 299,
+          "caught": 0.602,
+          "caught_pct": 60.2,
+          "escaped_value_share": 0.522
         }
       ],
       "focus_weights": {
-        "fan_out_fan_in": 0.0909,
-        "peel_chain": 0.9091
+        "fan_out_fan_in": 0.0668,
+        "peel_chain": 0.6676,
+        "structuring": 0.2657
       }
     }
   },
   {
     "tool": "generate_training_data",
     "args": {
-      "focus_from_exam": 1,
+      "focus_from_exam": 7,
       "n_scenarios": 60
     },
     "mode": "api",
     "isError": false,
     "result": {
       "mode": "api",
-      "dataset_id": 4,
-      "path": "data/train_4.csv",
-      "export_path": null,
-      "wallets": 5889,
+      "dataset_id": 7,
+      "path": "data/fresh-152018/train_7.csv",
+      "export_path": "data/fresh-152018/export_7.csv",
+      "wallets": 6139,
+      "rows": 20432,
       "scenarios": 60,
-      "fraud_share": 0.16,
+      "fraud_share": 0.1288,
       "pattern_counts": {
-        "fan_out_fan_in": 3,
-        "peel_chain": 27
+        "peel_chain": 23,
+        "structuring": 7
       },
       "weights_used": {
-        "fan_out_fan_in": 0.09090909090909091,
-        "peel_chain": 0.9090909090909091
+        "fan_out_fan_in": 0.06675567423230974,
+        "peel_chain": 0.6675567423230974,
+        "structuring": 0.26568758344459276
       },
-      "focus_from_exam": 1
+      "focus_from_exam": 7
     }
   },
   {
@@ -151,51 +258,53 @@
     "isError": false,
     "result": {
       "mode": "api",
+      "model_id": 7,
       "model_name": "starter-mcp-v2",
       "train_files": [
-        "data/train_3.csv",
-        "data/train_4.csv"
+        "data/fresh-152018/train_3.csv",
+        "data/fresh-152018/train_7.csv"
       ],
-      "rows": 23686,
+      "rows": 23936,
       "practice_score": 99.8,
       "feature_importance": [
         {
           "feature": "age_seconds",
-          "weight": 0.5379
+          "weight": 0.597
         },
         {
           "feature": "shared_funder_count",
-          "weight": 0.352
-        },
-        {
-          "feature": "out_degree",
-          "weight": 0.0286
+          "weight": 0.2864
         },
         {
           "feature": "top_dest_share",
-          "weight": 0.0257
+          "weight": 0.0338
         },
         {
           "feature": "median_hop_gap_s",
-          "weight": 0.0201
-        },
-        {
-          "feature": "tx_in_count",
-          "weight": 0.0143
-        },
-        {
-          "feature": "same_second_cohort",
-          "weight": 0.0107
+          "weight": 0.0258
         },
         {
           "feature": "in_degree",
-          "weight": 0.0059
+          "weight": 0.0181
+        },
+        {
+          "feature": "out_degree",
+          "weight": 0.016
+        },
+        {
+          "feature": "same_second_cohort",
+          "weight": 0.0129
+        },
+        {
+          "feature": "tx_in_count",
+          "weight": 0.0056
         },
         {
           "feature": "tx_out_count",
-          "weight": 0.0048
+          "weight": 0.0044
         }
-      ]
+      ],
+      "leak_hints": []
     }
   },
   {
@@ -207,31 +316,50 @@
     "isError": false,
     "result": {
       "mode": "api",
-      "run_id": 2,
+      "run_id": 8,
+      "model_id": 7,
       "model_name": "starter-mcp-v2",
-      "redmule_score": 92.8,
+      "redmule_score": 95.3,
+      "runs": 1,
+      "score_mean": 95.3,
+      "score_min": 95.3,
+      "score_max": 95.3,
+      "sub_scores": [],
+      "time_to_detect": {
+        "median_seconds_before_cashout": 29147.5,
+        "caught_before_cashout_share": 1
+      },
       "practice": 99.8,
-      "overfit_gap": 7,
-      "escape_rate": 0.068,
-      "false_alarm_rate": 0.0039,
+      "overfit_gap": 4.5,
+      "escape_rate": 0.046,
+      "false_alarm_rate": 0.0013,
       "coverage": [
         {
           "pattern": "fan_out_fan_in",
-          "wallets": 3154,
-          "caught": 0.976,
-          "escaped_value_share": 0.134
+          "wallets": 2310,
+          "caught": 1,
+          "caught_pct": 100,
+          "escaped_value_share": 0
         },
         {
           "pattern": "peel_chain",
-          "wallets": 94,
+          "wallets": 50,
           "caught": 1,
+          "caught_pct": 100,
           "escaped_value_share": 0
+        },
+        {
+          "pattern": "structuring",
+          "wallets": 257,
+          "caught": 0.848,
+          "caught_pct": 84.8,
+          "escaped_value_share": 0.159
         }
       ],
       "hints": [
         "Private mode: amount-based features are blind. Rely on network shape and timing."
       ],
-      "attempts_left": 28
+      "attempts_left": 22
     }
   },
   {
@@ -260,12 +388,6 @@
           "line": 67,
           "finding": "demo seed",
           "match": "--demo-seed"
-        },
-        {
-          "path": "ringer.py",
-          "line": 78,
-          "finding": "demo seed",
-          "match": "demo_seed"
         },
         {
           "path": "ringer.py",
@@ -317,13 +439,7 @@
         },
         {
           "path": "ringer.py",
-          "line": 95,
-          "finding": "demo seed",
-          "match": "demo_seed"
-        },
-        {
-          "path": "ringer.py",
-          "line": 115,
+          "line": 116,
           "finding": "demo seed",
           "match": "demo_seed"
         }
@@ -355,7 +471,7 @@
       "mapping": {
         "sender_pubkey": "wallet"
       },
-      "path": "data/schema_map.json"
+      "path": "data/fresh-152018/schema_map.json"
     }
   }
 ]
