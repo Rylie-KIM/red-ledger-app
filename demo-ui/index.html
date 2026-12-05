@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedMule — a test you can see lies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* ================= base + theme ================= */
+  :root { --bg:#07070B; --purple:#9945FF; --green:#14F195; --red:#FF4D6D; --amber:#FFB020; --grey:#6B7FA8;
+          --text:#E9E9F2; --muted:#8A8AA3; --glass:rgba(255,255,255,0.04); --line:rgba(255,255,255,0.08);
+          --mono:'JetBrains Mono',ui-monospace,monospace; --nav:60px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:var(--nav); }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; line-height:1.5; overflow-x:hidden;
+         background-image:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(153,69,255,.18), transparent 70%),
+                          radial-gradient(ellipse 50% 40% at 100% 100%, rgba(20,241,149,.05), transparent 70%);
+         background-attachment:fixed; }
+  section { min-height:100vh; padding:calc(var(--nav) + 40px) 6vw 56px; position:relative;
+            display:flex; flex-direction:column; justify-content:center; }
+  h2 { font-size:40px; font-weight:800; letter-spacing:-.02em; margin-bottom:8px; }
+  .kicker { font-family:var(--mono); color:var(--purple); font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px; }
+  .sub { color:var(--muted); margin-bottom:28px; max-width:720px; }
+  .mono { font-family:var(--mono); }
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:22px;
+          backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  .card h4 { font-size:12px; font-weight:600; color:var(--muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:.08em; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:12px;
+          background:rgba(7,7,11,.6); border:1px solid var(--line); color:var(--text); text-decoration:none; }
+  a.chip:hover { border-color:var(--purple); }
+  .na { color:var(--muted); font-size:13px; }
+
+  /* ================= sticky nav + data banner ================= */
+  nav { position:fixed; top:0; left:0; right:0; height:var(--nav); z-index:50; display:flex; align-items:center; gap:28px;
+        padding:0 6vw; background:rgba(7,7,11,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border-bottom:1px solid var(--line); }
+  .logo { font-weight:800; font-size:18px; letter-spacing:-.02em; display:flex; align-items:center; gap:8px; color:var(--text); text-decoration:none; }
+  .logo i { width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 12px var(--red); }
+  nav .links { display:flex; gap:22px; margin-left:auto; }
+  nav .links a { color:var(--muted); text-decoration:none; font-size:13px; font-weight:500; transition:color .2s; }
+  nav .links a:hover, nav .links a.on { color:var(--text); }
+  .live { display:none; font-family:var(--mono); font-size:11px; color:var(--green); border:1px solid rgba(20,241,149,.4);
+          background:rgba(20,241,149,.07); padding:4px 10px; border-radius:999px; align-items:center; gap:6px; }
+  .live::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
+  #banner { display:none; position:fixed; top:var(--nav); left:0; right:0; z-index:49; text-align:center; padding:7px 12px;
+            background:rgba(255,176,32,.14); border-bottom:1px solid rgba(255,176,32,.4); color:var(--amber); font-size:13px; font-weight:500;
+            backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+
+  /* ================= 1. hero ================= */
+  #hero { padding:0; height:100vh; overflow:hidden; justify-content:center; }
+  #graph { position:absolute; inset:0; z-index:0; }
+  .hero-ov { position:relative; z-index:2; padding:0 6vw; pointer-events:none; max-width:780px; }
+  .hero-ov h1 { font-size:104px; font-weight:800; letter-spacing:-.045em; line-height:1;
+                background:linear-gradient(95deg,#fff 30%,var(--purple) 65%,var(--green)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero-ov .tag { font-size:28px; margin:14px 0 22px; font-weight:500; }
+  .badge { display:none; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; color:var(--green);
+           border:1px solid rgba(20,241,149,.35); background:rgba(20,241,149,.06); padding:6px 12px; border-radius:999px; }
+  .badge::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
+  .hero-bar { position:absolute; z-index:3; left:6vw; right:6vw; bottom:28px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; pointer-events:none; }
+  .hero-bar > * { pointer-events:auto; }
+  #hero::after { content:''; position:absolute; left:0; right:0; bottom:0; height:140px; z-index:1; pointer-events:none;
+                 background:linear-gradient(rgba(7,7,11,0), #07070B); }
+  #graph canvas { display:block; }
+  .css2d { position:absolute; inset:0; pointer-events:none; }
+  .lbl3d { font:600 10px var(--mono); letter-spacing:.18em; color:rgba(233,233,242,.88); text-align:center; pointer-events:none;
+           text-shadow:0 0 12px rgba(7,7,11,.9); white-space:nowrap; }
+  .lbl3d span { display:block; font-weight:400; letter-spacing:.04em; color:var(--muted); margin-top:2px; }
+  #heroTip { position:fixed; z-index:60; display:none; pointer-events:none; font:12px/1.6 var(--mono); background:rgba(7,7,11,.92);
+             border:1px solid var(--line); border-radius:10px; padding:8px 10px; color:var(--text); }
+  .switch { display:inline-flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; color:var(--text); user-select:none;
+            background:rgba(7,7,11,.6); border:1px solid var(--line); padding:6px 14px 6px 8px; border-radius:999px; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .switch .k { width:36px; height:20px; border-radius:999px; background:rgba(255,255,255,.14); position:relative; transition:.2s; }
+  .switch .k::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; transition:.2s; }
+  .switch input:checked + .k { background:var(--purple); }
+  .switch input:checked + .k::after { left:19px; }
+  .switch input:focus-visible + .k { outline:2px solid var(--green); outline-offset:2px; }
+  .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  .scroll-cue { position:absolute; z-index:3; right:6vw; bottom:32px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+
+  /* ================= 2. the flip ================= */
+  .flip { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .flip .card { padding:36px 40px; }
+  .flip h3 { font-size:20px; font-weight:600; margin-bottom:22px; }
+  .phase { font-family:var(--mono); font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; transition:color .3s; }
+  .big { font-family:var(--mono); font-size:128px; font-weight:600; line-height:1; margin:6px 0 16px; transition:color .3s; font-variant-numeric:tabular-nums; }
+  .gap { font-family:var(--mono); font-size:15px; min-height:22px; }
+  .escaped { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+  .escaped b { font-family:var(--mono); font-size:28px; color:var(--red); display:block; font-weight:600; font-variant-numeric:tabular-nums; }
+
+  /* ================= 3. developer metrics ================= */
+  .tabs { display:inline-flex; background:var(--glass); border:1px solid var(--line); border-radius:999px; padding:4px; }
+  .tabs button { background:none; border:0; color:var(--muted); font:600 13px Inter,sans-serif; padding:8px 20px; border-radius:999px; cursor:pointer; }
+  .tabs button.on { background:var(--purple); color:#fff; }
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin:20px 0 12px; }
+  .tile { padding:14px 18px; }
+  .tile .l { font-size:12px; color:var(--muted); }
+  .tile .v { font-family:var(--mono); font-size:26px; font-weight:600; }
+  .row { display:grid; gap:12px; margin-bottom:12px; }
+  .cm { display:grid; grid-template-columns:52px 1fr 1fr; gap:6px; font-size:11px; }
+  .cm .cell { border-radius:10px; padding:16px 6px; text-align:center; font-family:var(--mono); color:var(--muted); }
+  .cm .cell b { display:block; font-size:20px; color:var(--text); }
+  .cm .ax { color:var(--muted); display:flex; align-items:center; justify-content:center; text-align:center; }
+  .chartbox { position:relative; height:200px; }
+  .formula { font-family:var(--mono); font-size:15px; color:var(--green); }
+
+  /* ================= 4. insights ================= */
+  .hints { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+  .hint { display:flex; gap:16px; align-items:flex-start; }
+  .hint .ic { flex:none; width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+              background:rgba(153,69,255,.15); color:var(--purple); font-size:18px; font-weight:800; }
+  .hint .t { font-size:12px; color:var(--purple); font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+  .hint .m { font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:6px; }
+
+  /* ================= 5. how it works ================= */
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; counter-reset:s; }
+  .step { position:relative; }
+  .step::before { counter-increment:s; content:'0' counter(s); font-family:var(--mono); color:var(--purple); font-size:13px; display:block; margin-bottom:8px; }
+  .step:not(:last-child)::after { content:'→'; position:absolute; right:-13px; top:50%; transform:translateY(-50%); color:var(--purple); font-size:16px; z-index:2; }
+  .step b { display:block; font-size:17px; margin-bottom:4px; }
+  .step p { color:var(--muted); font-size:13px; }
+  .roadmap { margin-top:32px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .roadmap .lbl { font-family:var(--mono); font-size:12px; color:var(--amber); border:1px solid rgba(255,176,32,.45); padding:5px 12px; border-radius:999px; }
+
+  /* ================= 6. footer ================= */
+  footer { padding:28px 6vw 40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV + DATA BANNER ================= -->
+<nav>
+  <a class="logo" href="#hero"><i></i>RedMule</a>
+  <span class="live" id="live">Live results</span>
+  <div class="links">
+    <a href="#hero">Graph</a><a href="#flip">The flip</a><a href="#dev">Metrics</a><a href="#insights">Insights</a><a href="#how">How it works</a>
+  </div>
+</nav>
+<div id="banner">Sample data: run the backend to load real results</div>
+
+<!-- ================= 1. HERO: devnet transaction graph ================= -->
+<section id="hero">
+  <div id="graph"></div>
+  <div class="hero-ov">
+    <h1>RedMule</h1>
+    <div class="tag">A test you can see lies.</div>
+    <span class="badge" id="badge">Real Solana devnet transactions</span>
+  </div>
+  <div class="hero-bar">
+    <label class="switch"><input type="checkbox" id="privacy"><span class="k"></span>Private mode (Privacy Rings)</label>
+    <span class="legend"><span><i class="dot" style="background:var(--red)"></i>fraud score ≥ 0.5</span><span><i class="dot" style="background:var(--grey)"></i>&lt; 0.5</span></span>
+    <span id="txChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+  </div>
+  <div class="scroll-cue">scroll ↓</div>
+</section>
+
+<!-- ================= 2. THE FLIP: practice vs hidden exam ================= -->
+<section id="flip">
+  <div class="kicker">The flip</div>
+  <h2>Perfect at practice. Then the hidden exam.</h2>
+  <p class="sub">Two detectors, same fraud pattern. The exam is generated fresh from a secret seed, so it can't be memorised.</p>
+  <div class="flip" id="flipBody"></div>
+</section>
+
+<!-- ================= 3. DEVELOPER METRICS ================= -->
+<section id="dev">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px">
+    <div><div class="kicker">Developer metrics</div><h2>What the exam measured</h2>
+      <p class="sub" style="margin:0">Wallet-level results on the hidden exam, threshold 0.5.</p></div>
+    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="row" id="row1"></div>
+  <div class="row" id="row2" style="grid-template-columns:1.25fr 1fr"></div>
+</section>
+
+<!-- ================= 4. INSIGHTS ================= -->
+<section id="insights" style="min-height:70vh">
+  <div class="kicker">Insights</div>
+  <h2>What to fix next</h2>
+  <p class="sub">Generated from where each model failed on the exam.</p>
+  <div class="hints" id="hints"></div>
+</section>
+
+<!-- ================= 5. HOW IT WORKS + ROADMAP ================= -->
+<section id="how" style="min-height:80vh">
+  <div class="kicker">How it works</div>
+  <h2>Four steps, no cramming</h2>
+  <p class="sub">The detector never sees the exam before it is scored.</p>
+  <div class="steps">
+    <div class="card step"><b>Generate synthetic data</b><p>Fan-out / fan-in mule rings plus honest look-alikes: payroll, exchange sweeps, P2P.</p></div>
+    <div class="card step"><b>Train detector</b><p>Model A on unrandomised data, Model B on randomised data.</p></div>
+    <div class="card step"><b>Hidden exam (new every run)</b><p>A shifted, harder generator with a secret seed. Labels never touch disk.</p></div>
+    <div class="card step"><b>Insights</b><p>Value-weighted score, overfit gap and concrete hints on what to fix.</p></div>
+  </div>
+  <div class="roadmap"><span class="lbl">Roadmap</span>
+    <span class="chip">MCP server for Claude Code / Cursor</span><span class="chip">Remote exam server</span>
+    <span class="chip">Cheat scanner</span><span class="chip">More fraud types</span><span class="chip">Company schema mapping</span></div>
+</section>
+
+<!-- ================= 6. FOOTER ================= -->
+<footer>Synthetic data generated locally. Exam runs locally today (remote in production).
+  Graph shows real Solana devnet transactions. Devnet test SOL only.</footer>
+
+<script>
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.heroReady = new Promise((r) => { window.__heroResolve = r; });   // resolved by the Three.js module below
+const $ = (s) => document.querySelector(s);
+const num = (v) => typeof v === 'number' && isFinite(v);
+const short = (a) => a.length > 12 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 1) => num(v) ? (v * 100).toFixed(d) + '%' : '—';
+const fix = (v, d) => num(v) ? v.toFixed(d) : '—';
+const scoreColor = (s) => s >= 80 ? 'var(--green)' : s >= 50 ? 'var(--amber)' : 'var(--red)';
+const wait = (ms) => new Promise((r) => setTimeout(r, REDUCED ? 0 : ms));
+
+// ================= SAMPLE DATA (used only when backend files are missing) =================
+const SAMPLE_RESULTS = { private_mode: true, models: {
+  A: { practice: 100, exam: 0, overfit_gap: 100, escaped_value: 3837413,
+       feature_importance: [{ feature: 'age_seconds', weight: 0.98 }, { feature: 'in_degree', weight: 0.01 }, { feature: 'same_second_cohort', weight: 0.01 }],
+       hints: ['Missing many mule wallets: train on randomised timing',
+               'Private mode: amount-based features are blind. Rely on network shape and timing.'] },
+  B: { practice: 99.8, exam: 86.1, overfit_gap: 13.7, escaped_value: 524374,
+       precision: 0.99, recall: 0.90, f1: 0.95, confusion: { tp: 3846, fp: 7, tn: 4228, fn: 419 },
+       feature_importance: [{ feature: 'age_seconds', weight: 0.56 }, { feature: 'shared_funder_count', weight: 0.28 },
+                            { feature: 'tx_in_count', weight: 0.07 }, { feature: 'median_hop_gap_s', weight: 0.05 }],
+       hints: ['Private mode: amount-based features are blind. Rely on network shape and timing.'] } } };
+function sampleGraph() {
+  const tx = [], scores = [{ wallet: 'SRCa9xQ2', fraud_score: '0.3' }, { wallet: 'COLk7hZm', fraud_score: '0.95' }];
+  for (let i = 1; i <= 12; i++) {
+    const m = 'MUL' + String(i).padStart(2, '0') + 'b4' + 'xyzwvutsrqpo'[i - 1];
+    scores.push({ wallet: m, fraud_score: '0.95' });
+    tx.push({ from_wallet: 'SRCa9xQ2', to_wallet: m, amount: '0.002', tx_id: '' });
+    tx.push({ from_wallet: m, to_wallet: 'COLk7hZm', amount: '0.002', tx_id: '' });
+  }
+  return { tx, scores };
+}
+
+// ================= DATA LOADING =================
+async function load(path, kind) {
+  try {
+    const r = await fetch(path, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const t = await r.text();
+    return kind === 'json' ? JSON.parse(t) : parseCSV(t);
+  } catch { return null; }
+}
+function parseCSV(t) {
+  const [head, ...rows] = t.trim().split(/\r?\n/);
+  const cols = head.split(',').map((c, i) => c.trim() || (i === 0 ? 'wallet' : 'col' + i));
+  const out = rows.filter(Boolean).map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.trim()])));
+  return out.length ? out : null;
+}
+
+// count-up animation (jumps straight to the end with reduced motion)
+function countUp(el, from, to, ms, fmt, onStep) {
+  if (REDUCED) { el.textContent = fmt(to); onStep?.(to); return Promise.resolve(); }
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      el.textContent = fmt(v); onStep?.(v);
+      k < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const onVisible = (el, fn) => new IntersectionObserver((es, o) => {
+  if (es[0].isIntersecting) { o.disconnect(); fn(); }
+}, { threshold: 0.35 }).observe(el);
+
+// ================= 1. HERO (badge + tx chips here; the 3D scene lives in the Three.js module below) =================
+function buildHero(data, real) {
+  if (real) {
+    $('#badge').style.display = 'inline-flex';
+    [...new Set(data.tx.map((r) => r.tx_id).filter(Boolean))].forEach((sig, i) => $('#txChips').insertAdjacentHTML('beforeend',
+      `<a class="chip mono" target="_blank" rel="noopener" href="https://explorer.solana.com/tx/${encodeURIComponent(sig)}?cluster=devnet">tx ${i + 1} · ${short(sig)} ↗</a>`));
+  }
+  Promise.race([window.heroReady, new Promise((r) => setTimeout(() => r(null), 10000))]).then((api) => {
+    if (!api) return console.warn('3D hero did not load (is the CDN reachable?)');
+    const scene = api.build($('#graph'), data, real, REDUCED);
+    scene.setPrivate($('#privacy').checked);
+    $('#privacy').addEventListener('change', (e) => scene.setPrivate(e.target.checked));
+  }).catch((e) => console.warn('3D hero failed:', e));
+}
+
+// ================= 2. THE FLIP =================
+function buildFlip(R) {
+  const title = { A: 'Model A: trained on unrandomised data', B: 'Model B: trained on randomised data' };
+  const body = $('#flipBody');
+  body.innerHTML = ['A', 'B'].map((k) => `<div class="card" id="flip${k}"><h3>${title[k]}</h3>
+      <div class="phase">Practice score</div><div class="big">0.0</div><div class="gap"></div>
+      <div class="escaped">Fraud value escaped<b>$0</b></div></div>`).join('');
+  onVisible(body, () => ['A', 'B'].forEach(async (k) => {
+    const m = R.models?.[k] || {}, card = $('#flip' + k), big = card.querySelector('.big'), ph = card.querySelector('.phase');
+    if (!num(m.practice) || !num(m.exam)) { big.textContent = '—'; return; }
+    const paint = (v) => { big.style.color = scoreColor(v); };
+    await countUp(big, 0, m.practice, 1000, (v) => v.toFixed(1), paint);
+    await wait(600);
+    ph.textContent = 'Hidden exam score'; ph.style.color = 'var(--text)';
+    await countUp(big, m.practice, m.exam, 1200, (v) => v.toFixed(1), paint);
+    const gap = num(m.overfit_gap) ? m.overfit_gap : Math.max(0, m.practice - m.exam);
+    card.querySelector('.gap').innerHTML = `Overfit gap: <b style="color:${gap >= 20 ? 'var(--red)' : 'var(--amber)'}">${gap.toFixed(1)} points</b>`;
+    if (num(m.escaped_value)) countUp(card.querySelector('.escaped b'), 0, m.escaped_value, 1800, usd);
+    else card.querySelector('.escaped b').textContent = '—';
+  }));
+}
+
+// ================= 3. DEVELOPER METRICS =================
+Chart.defaults.color = '#8A8AA3';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+if (REDUCED) Chart.defaults.animation = false;
+const charts = [];
+
+function buildDev(R, k) {
+  charts.splice(0).forEach((c) => c.destroy());
+  const m = R.models?.[k] || {};
+  // metric tiles
+  const tiles = [['Precision', pct(m.precision)], ['Recall', pct(m.recall)], ['F1', fix(m.f1, 3)], ['Accuracy', pct(m.accuracy)],
+                 ['False-alarm rate', pct(m.false_alarm_rate, 2)], ['Escape rate (value-weighted)', pct(m.escape_rate)]];
+  $('#tiles').innerHTML = tiles.map(([l, v]) => `<div class="card tile"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+
+  // row 1: confusion matrix + PR curve + score histogram (charts only if present)
+  const cards = [], c = m.confusion;
+  if (c && ['tp', 'fp', 'tn', 'fn'].every((x) => num(c[x]))) {
+    const max = Math.max(c.tp, c.fp, c.tn, c.fn, 1);
+    const cell = (v, lbl, good) => `<div class="cell" style="background:rgba(${good ? '20,241,149' : '255,77,109'},${(0.08 + 0.5 * v / max).toFixed(2)})"><b>${v.toLocaleString()}</b>${lbl}</div>`;
+    cards.push(['300px', `<div class="card"><h4>Confusion matrix</h4><div class="cm"><div></div><div class="ax">predicted fraud</div><div class="ax">predicted honest</div>
+      <div class="ax">fraud</div>${cell(c.tp, 'TP', true)}${cell(c.fn, 'FN', false)}<div class="ax">honest</div>${cell(c.fp, 'FP', false)}${cell(c.tn, 'TN', true)}</div></div>`]);
+  } else cards.push(['300px', `<div class="card"><h4>Confusion matrix</h4><p class="na">Not in results for Model ${k}.</p></div>`]);
+  const hasPR = Array.isArray(m.pr_curve) && m.pr_curve.length;
+  const hasHist = m.score_hist && Array.isArray(m.score_hist.fraud) && Array.isArray(m.score_hist.honest);
+  if (hasPR) cards.push(['1fr', `<div class="card"><h4>Precision–recall curve</h4><div class="chartbox"><canvas id="prChart"></canvas></div></div>`]);
+  if (hasHist) cards.push(['1fr', `<div class="card"><h4>Score distribution</h4><div class="chartbox"><canvas id="histChart"></canvas></div></div>`]);
+  if (!hasPR && !hasHist) cards.push(['1fr', `<div class="card"><h4>Curves</h4><p class="na">PR curve and score histogram appear when results.json includes pr_curve and score_hist.</p></div>`]);
+  $('#row1').style.gridTemplateColumns = cards.map((x) => x[0]).join(' ');
+  $('#row1').innerHTML = cards.map((x) => x[1]).join('');
+
+  // row 2: feature weights + formula
+  const fi = (m.feature_importance || []).filter((f) => f && num(f.weight)).sort((a, b) => b.weight - a.weight);
+  const calc = num(m.escape_rate) && num(m.false_alarm_rate) && num(m.exam)
+    ? `<div class="mono" style="margin-top:14px;font-size:14px">Model ${k}: 100 × (1 − ${m.escape_rate}) × (1 − ${m.false_alarm_rate}) = <b style="color:${scoreColor(m.exam)}">${m.exam.toFixed(1)}</b></div>` : '';
+  $('#row2').innerHTML = `<div class="card"><h4>Feature weights</h4>${fi.length ? `<div class="chartbox" style="height:${Math.max(150, fi.length * 30)}px"><canvas id="featChart"></canvas></div>` : '<p class="na">No feature weights in results.</p>'}</div>
+    <div class="card"><h4>How the score works</h4><div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms)</div>
+      <p class="sub" style="margin:14px 0 0;font-size:14px"><b style="color:var(--text)">escape</b>: share of fraud <i>value</i> that went unflagged.
+      <b style="color:var(--text)">false alarms</b>: share of honest wallets flagged. One missed whale costs more than many missed minnows.</p>${calc}</div>`;
+
+  if (hasPR) charts.push(new Chart($('#prChart'), { type: 'scatter',
+    data: { datasets: [{ data: m.pr_curve.map((p) => ({ x: p.recall, y: p.precision, t: p.threshold })), showLine: true,
+      borderColor: '#9945FF', backgroundColor: '#9945FF', pointRadius: 3, tension: 0.2 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (x) => `t=${x.raw.t}  P=${fix(x.raw.y, 3)}  R=${fix(x.raw.x, 3)}` } } },
+      scales: { x: { min: 0, max: 1, title: { display: true, text: 'recall' } }, y: { min: 0, max: 1.02, title: { display: true, text: 'precision' } } } } }));
+  if (hasHist) {
+    const h = m.score_hist, n = h.fraud.length;
+    const labels = Array.from({ length: n }, (_, i) => num(h.bins?.[i]) ? h.bins[i].toFixed(2) : (i / n).toFixed(2));
+    charts.push(new Chart($('#histChart'), { type: 'bar',
+      data: { labels, datasets: [{ label: 'fraud', data: h.fraud, backgroundColor: 'rgba(255,77,109,0.6)', grouped: false },
+                                 { label: 'honest', data: h.honest, backgroundColor: 'rgba(107,127,168,0.55)', grouped: false }] },
+      options: { maintainAspectRatio: false, barPercentage: 1, categoryPercentage: 1, plugins: { legend: { labels: { boxWidth: 10 } } },
+        scales: { x: { title: { display: true, text: 'fraud score' }, ticks: { maxTicksLimit: 6 } },
+                  y: { type: 'logarithmic', title: { display: true, text: 'wallets (log)' } } } } }));
+  }
+  if (fi.length) {
+    const quirk = (i) => k === 'A' && i === 0;
+    charts.push(new Chart($('#featChart'), { type: 'bar',
+      data: { labels: fi.map((f, i) => quirk(i) ? [f.feature, '← Learned a simulator quirk, not fraud'] : f.feature),
+        datasets: [{ data: fi.map((f) => f.weight), borderRadius: 4, backgroundColor: fi.map((_, i) => quirk(i) ? '#FF4D6D' : '#9945FF') }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 1 }, y: { ticks: { color: (x) => quirk(x.index) ? '#FF4D6D' : '#C9C9DA' } } } } }));
+  }
+}
+
+// ================= 4. INSIGHTS =================
+function buildHints(R) {
+  const seen = new Map();
+  for (const k of ['A', 'B']) for (const h of R.models?.[k]?.hints || []) seen.set(h, [...(seen.get(h) || []), k]);
+  $('#hints').innerHTML = [...seen].map(([h, ms], i) => `<div class="card hint"><div class="ic">${i + 1}</div>
+    <div><div class="t">What to fix next</div><div class="m">Model ${ms.join(' + ')}</div>${h}</div></div>`).join('')
+    || '<div class="card na">No hints: every check passed.</div>';
+}
+
+// active nav link while scrolling
+const navObs = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) document.querySelectorAll('nav .links a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
+
+// ================= BOOT =================
+(async () => {
+  const [results, tx, scores] = await Promise.all([load('../results.json', 'json'), load('../devnet_tx.csv'), load('../devnet_scores.csv')]);
+  const realResults = !!(results && results.models), realGraph = !!(tx && scores);
+  const R = realResults ? results : SAMPLE_RESULTS;
+  if (realResults && realGraph) $('#live').style.display = 'inline-flex';
+  else {
+    const miss = [!realResults && 'results.json', !tx && 'devnet_tx.csv', !scores && 'devnet_scores.csv'].filter(Boolean);
+    $('#banner').textContent = `Sample data: run the backend to load real results (missing: ${miss.join(', ')})`;
+    $('#banner').style.display = 'block';
+  }
+  try { buildHero(realGraph ? { tx, scores } : sampleGraph(), realGraph); }
+  catch (e) { console.warn('Graph could not render:', e); }
+  buildFlip(R);
+  buildDev(R, 'A');
+  buildHints(R);
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    buildDev(R, b.dataset.m);
+  }));
+})();
+</script>
+
+<!-- ================= 1b. HERO 3D SCENE: source → mules → collector (Three.js) ================= -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const RED = new THREE.Color('#FF4D6D'), GREY = new THREE.Color('#6B7BB5');
+const GREEN = new THREE.Color('#14F195'), PGREY = new THREE.Color('#7A7A8C');
+const LOOP = 8, HOP = 1.1;                                     // story length and pulse travel time (s)
+const ease = (k) => 1 - Math.pow(1 - k, 3), clamp = (v) => Math.min(1, Math.max(0, v));
+const smooth = (k) => k * k * (3 - 2 * k);
+const short = (a) => a.length > 12 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+
+function radialTex(stops, w = 128, h = 128, cx = 64, cy = 64, r = 64, base = null) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (base) { g.fillStyle = base; g.fillRect(0, 0, w, h); }
+  const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+  stops.forEach(([o, col]) => gr.addColorStop(o, col));
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function build(container, data, real, reduced) {
+  // ---- roles from the data: source = sends to many, receives nothing; collector = the reverse; rest = mules
+  const score = {};
+  for (const r of data.scores) { const v = parseFloat(r.fraud_score); if (isFinite(v)) score[r.wallet] = v; }
+  const nodes = new Map(), pairs = new Map();
+  const node = (id) => nodes.get(id) || nodes.set(id, { id, ins: new Set(), outs: new Set(), sent: 0, recv: 0,
+    score: Object.hasOwn(score, id) ? score[id] : null }).get(id);
+  for (const r of data.tx) {
+    if (!r.from_wallet || !r.to_wallet || r.from_wallet === r.to_wallet) continue;
+    const a = node(r.from_wallet), b = node(r.to_wallet), amt = parseFloat(r.amount) || 0;
+    a.outs.add(b.id); b.ins.add(a.id); a.sent += amt; b.recv += amt; pairs.set(a.id + '>' + b.id, [a, b]);
+  }
+  const all = [...nodes.values()];
+  if (all.length < 2) return { setPrivate() {} };
+  const maxBy = (arr, f) => arr.reduce((m, n) => (f(n) > f(m) ? n : m));
+  const src = all.find((n) => n.outs.size > 1 && !n.ins.size) || maxBy(all, (n) => n.outs.size);
+  const rest = all.filter((n) => n !== src);
+  const col = rest.find((n) => n.ins.size > 1 && !n.outs.size) || maxBy(rest, (n) => n.ins.size);
+  const mules = rest.filter((n) => n !== col);
+
+  // ---- layout: source left, mules on a vertical ring in the middle, collector right
+  const N = mules.length, R = Math.min(3.4, 1.4 + N * 0.17);
+  src.pos = new THREE.Vector3(-6, 0, 0); col.pos = new THREE.Vector3(6, 0, 0);
+  mules.forEach((m, i) => {
+    const a = (i / Math.max(N, 1)) * Math.PI * 2 + Math.PI / 2;
+    m.pos = new THREE.Vector3(0, Math.sin(a) * R, Math.cos(a) * R * 0.45); m.idx = i;
+  });
+
+  // ---- renderer, scene, camera
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  container.appendChild(renderer.domElement);
+  const css = new CSS2DRenderer(); css.domElement.className = 'css2d'; container.appendChild(css.domElement);
+  const scene = new THREE.Scene();
+  // opaque page-coloured background with the purple glow baked in (bloom does not composite cleanly over alpha)
+  scene.background = radialTex([[0, 'rgba(153,69,255,0.20)'], [1, 'rgba(153,69,255,0)']], 1024, 640, 512, -40, 720, '#07070B');
+  scene.fog = new THREE.Fog(0x07070B, 22, 60);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+  const group = new THREE.Group(); group.scale.setScalar(0.85); scene.add(group);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(5, 8, 6); scene.add(key);
+  const p1 = new THREE.PointLight(0x9945FF, 40, 40); p1.position.set(-5, 3, 5); scene.add(p1);
+  const p2 = new THREE.PointLight(0x14F195, 18, 40); p2.position.set(6, -3, 5); scene.add(p2);
+
+  // ---- starfield (2,000 points, slow drift) + purple perspective grid floor fading into fog
+  const sp = new Float32Array(2000 * 3), v = new THREE.Vector3();
+  for (let i = 0; i < 2000; i++) { v.randomDirection().multiplyScalar(30 + Math.random() * 60); sp.set([v.x, v.y, v.z], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.12, color: 0xbfc3ff, transparent: true, opacity: 0.45, fog: false, depthWrite: false }));
+  scene.add(stars);
+  const grid = new THREE.GridHelper(140, 140, 0x9945FF, 0x9945FF);
+  Object.assign(grid.material, { transparent: true, opacity: 0.14, depthWrite: false });
+  grid.position.y = -4.6; scene.add(grid);
+
+  // ---- nodes: glossy clearcoat spheres + additive halo sprites
+  const glowTex = radialTex([[0, 'rgba(255,255,255,1)'], [0.22, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+  const sphere = new THREE.SphereGeometry(1, 48, 32), pickables = [];
+  for (const n of all) {
+    n.flagged = n.score != null && n.score >= 0.5;
+    n.r = n === src || n === col ? 0.6 : 0.3;
+    n.mat = new THREE.MeshPhysicalMaterial({ color: n.flagged ? 0x2a0a12 : 0x161b2e, roughness: 0.22, metalness: 0.15,
+      clearcoat: 1, clearcoatRoughness: 0.06, emissive: n.flagged ? RED : GREY, emissiveIntensity: 0.3 });
+    const m = new THREE.Mesh(sphere, n.mat); m.scale.setScalar(n.r); m.position.copy(n.pos); m.userData.node = n;
+    group.add(m); pickables.push(m);
+    n.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: n.flagged ? RED : GREY,
+      blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.3 }));
+    n.halo.position.copy(n.pos); n.halo.scale.setScalar(n.r * 5); group.add(n.halo);
+  }
+
+  // ---- edges: thin glowing bezier tubes, each with one travelling money pulse
+  const pulseGeo = new THREE.SphereGeometry(0.07, 16, 12), edges = [];
+  for (const [a, b] of pairs.values()) {
+    const m = a === src ? b : a;                                           // the mule end bends the curve
+    const mid = a.pos.clone().lerp(b.pos, 0.5).add(new THREE.Vector3(0, m.pos.y * 0.3, m.pos.z * 0.3 + 0.4));
+    const curve = new THREE.QuadraticBezierCurve3(a.pos.clone(), mid, b.pos.clone());
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.014, 6, false),
+      new THREE.MeshBasicMaterial({ color: 0x9945FF, transparent: true, opacity: 0.3, depthWrite: false })));
+    const pulse = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: GREEN.clone(), toneMapped: false }));
+    const ph = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: GREEN.clone(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    ph.scale.setScalar(0.7); pulse.add(ph); pulse.visible = false; group.add(pulse);
+    const out = a === src;
+    edges.push({ curve, pulse, ph, to: b, start: (out ? 0.4 : 3.4) + ((out ? b : a).idx ?? 0) * 0.12 });
+  }
+
+  // ---- CSS2D labels
+  const scoreTxt = (n) => n.score == null ? 'fraud score n/a'
+    : `fraud score <b style="color:${n.flagged ? '#FF4D6D' : '#9FB0D4'}">${n.score.toFixed(2)}</b>`;
+  const label = (html, pos) => {
+    const d = document.createElement('div'); d.className = 'lbl3d'; d.innerHTML = html;
+    const o = new CSS2DObject(d); o.position.copy(pos); group.add(o);
+  };
+  label(`SOURCE<span>${scoreTxt(src)}</span>`, src.pos.clone().add(new THREE.Vector3(0, -1.3, 0)));
+  label(`COLLECTOR<span>${scoreTxt(col)}</span>`, col.pos.clone().add(new THREE.Vector3(0, -1.3, 0)));
+  if (N) label(`${N} MULE WALLET${N === 1 ? '' : 'S'}`, new THREE.Vector3(0, R + 0.9, 0));
+
+  // ---- post-processing: bloom so flagged wallets and moving money glow
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 1.2, 0.6, 0.15));
+  composer.addPass(new OutputPass());
+
+  // ---- controls + intro camera path
+  const controls = new OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: true, dampingFactor: 0.06,
+    minPolarAngle: Math.PI * 0.25, maxPolarAngle: Math.PI * 0.62, autoRotateSpeed: 0.35, enabled: false });
+  const camEnd = new THREE.Vector3(5, 3.4, 14), camStart = new THREE.Vector3(-2, 22, 42);
+  camera.position.copy(reduced ? camEnd : camStart); camera.lookAt(0, 0, 0);
+
+  function resize() {
+    const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
+    renderer.setSize(w, h); composer.setSize(w, h); css.setSize(w, h);
+    camera.aspect = w / h; camera.setViewOffset(w, h, -w * 0.13, 0, w, h);   // push the scene right of the title
+  }
+  resize(); addEventListener('resize', resize);
+
+  // ---- hover tooltip + click to explorer (real data only)
+  const tip = document.createElement('div'); tip.id = 'heroTip'; document.body.appendChild(tip);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let hover = null, priv = false, down = [0, 0];
+  const tipHtml = (n) => `${short(n.id)}<br>${scoreTxt(n)}` +
+    (priv ? '<br>amounts hidden (private mode)' : `<br>sent ${n.sent.toFixed(3)} SOL · recv ${n.recv.toFixed(3)} SOL`) +
+    (real ? '<br><span style="color:#8A8AA3">click to open in explorer</span>' : '');
+  const el = renderer.domElement;
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    hover = ray.intersectObjects(pickables)[0]?.object.userData.node || null;
+    el.style.cursor = hover ? (real ? 'pointer' : 'help') : 'grab';
+    tip.style.display = hover ? 'block' : 'none';
+    if (hover) { tip.innerHTML = tipHtml(hover); tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+  });
+  el.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; });
+  el.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  el.addEventListener('click', (e) => {
+    if (!hover || !real || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    window.open(`https://explorer.solana.com/address/${encodeURIComponent(hover.id)}?cluster=devnet`, '_blank', 'noopener');
+  });
+
+  // ---- story loop: intro → fan-out → mules flag → fan-in → collector flags → fade → repeat
+  function setGlow(n, g, t) {
+    n.mat.emissiveIntensity = n.flagged ? 0.25 + 2.2 * g : 0.3 + 0.5 * g;
+    n.halo.material.opacity = n.flagged ? 0.18 + 0.55 * g : 0.12 + 0.25 * g;
+    n.halo.scale.setScalar(n.r * 5 * (n.flagged ? 1 + 0.12 * Math.sin(t * 3 + n.pos.y) * g : 1));
+  }
+  let visible = true, introDone = reduced, baseAz = 0;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
+  if (reduced) { controls.enabled = true; controls.update(); }
+  const t0 = performance.now();
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!visible) return;                                              // pause while scrolled away
+    const now = (performance.now() - t0) / 1000;
+    if (!introDone) {                                                  // 1. camera flies in (2s ease-out)
+      camera.position.lerpVectors(camStart, camEnd, ease(clamp(now / 2))); camera.lookAt(0, 0, 0);
+      if (now >= 2) { introDone = true; controls.enabled = true; controls.update(); baseAz = controls.getAzimuthalAngle(); controls.autoRotate = true; }
+    } else {                                                           // slow sway instead of a full spin
+      const az = controls.getAzimuthalAngle();
+      if (az > baseAz + 0.35) controls.autoRotateSpeed = Math.abs(controls.autoRotateSpeed);
+      if (az < baseAz - 0.35) controls.autoRotateSpeed = -Math.abs(controls.autoRotateSpeed);
+      controls.update();
+    }
+    if (reduced) all.forEach((n) => setGlow(n, 1, 0));
+    else {
+      stars.rotation.y = now * 0.01; stars.rotation.x = now * 0.004;
+      const ts = now < 1 ? -1 : (now - 1) % LOOP;
+      const fade = ts > 7.1 ? 1 - clamp((ts - 7.1) / 0.8) : 1;
+      const acc = new Map();
+      for (const e of edges) {                                         // 2 + 4. pulses travel the curves
+        const k = (ts - e.start) / HOP;
+        e.pulse.visible = k > 0 && k < 1;
+        if (e.pulse.visible) e.pulse.position.copy(e.curve.getPoint(smooth(k)));
+        acc.set(e.to, (acc.get(e.to) || 0) + clamp((ts - e.start - HOP) / 0.4));
+      }
+      for (const n of all)                                             // 3 + 5. wallets light up on arrival
+        setGlow(n, n === src ? 1 : n.ins.size ? ((acc.get(n) || 0) / n.ins.size) * fade : 0, now);
+    }
+    composer.render(); css.render(scene, camera);
+  }
+  frame();
+
+  return {
+    setPrivate(b) {                                                    // Privacy Rings: grey money, no amounts
+      priv = b;
+      for (const e of edges) { e.pulse.material.color.copy(b ? PGREY : GREEN); e.ph.material.color.copy(b ? PGREY : GREEN); }
+      if (hover) tip.innerHTML = tipHtml(hover);
+    },
+  };
+}
+
+window.__heroResolve({ build });
+</script>
+</body>
+</html>
