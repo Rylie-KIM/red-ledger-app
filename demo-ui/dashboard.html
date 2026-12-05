@@ -189,7 +189,7 @@
 
       <div class="c4 stack">
         <section class="card">
-          <div class="h"><span class="label">Pattern coverage</span><span class="sub" id="covSub"></span></div>
+          <div class="h"><span class="label">Caught by fraud pattern</span><span class="sub" id="covSub"></span></div>
           <div class="cov" id="cov"></div>
           <div class="ttd" id="ttd"></div>
         </section>
@@ -402,8 +402,8 @@
       return `<div class="cov-row ${weak ? 'weak' : ''}">
         <div class="cov-name"><span>${esc(prettyPattern(c.pattern))} ${weak ? '<span class="tag">· WEAKEST</span>' : ''}</span>
           <small>${num(c.wallets) ? c.wallets.toLocaleString('en-US') + ' wallets' : ''}</small></div>
-        <div class="bar"><span>caught</span><div class="track"><div class="fill ${weak ? 'r' : 'g'}" style="width:${(caught * 100).toFixed(1)}%"></div></div><b>${num(c.caught_pct) ? c.caught_pct.toFixed(1) + '%' : pct(c.caught, 0)}</b></div>
-        <div class="bar"><span>value escaped</span><div class="track"><div class="fill r" style="width:${(escv * 100).toFixed(1)}%"></div></div><b>${pct(c.escaped_value_share, 0)}</b></div>
+        <div class="bar" title="Share of this pattern's fraud wallets that the model flagged"><span>wallets caught</span><div class="track"><div class="fill ${weak ? 'r' : 'g'}" style="width:${(caught * 100).toFixed(1)}%"></div></div><b>${num(c.caught_pct) ? c.caught_pct.toFixed(1) + '%' : pct(c.caught, 0)}</b></div>
+        <div class="bar" title="Share of this pattern's fraud money that was not stopped"><span>money lost</span><div class="track"><div class="fill r" style="width:${(escv * 100).toFixed(1)}%"></div></div><b>${pct(c.escaped_value_share, 0)}</b></div>
       </div>`;
     }).join('');
   }
@@ -606,7 +606,7 @@
       if (anyBusy() || !(await refreshHealth())) return;
       if (await loadRuns()) loadCoverageInsights();
       loadModels();
-    }, 10000);
+    }, 3000);
   }
   $('#retry').addEventListener('click', () => location.reload());
   boot();
