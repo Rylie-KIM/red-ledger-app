@@ -1,0 +1,10 @@
+# backend + tests (pinned; installed with: uv pip install --exclude-newer 2026-11-28 -r requirements-backend.txt)
+xgboost==3.2.0
+pandas==3.0.2
+numpy==2.4.4
+scikit-learn==1.8.0
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+pytest==9.2.0

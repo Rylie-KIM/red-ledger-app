@@ -1,0 +1,361 @@
+[
+  {
+    "tool": "listTools",
+    "args": {},
+    "mode": null,
+    "result": [
+      {
+        "name": "generate_training_data",
+        "description": "Generate a labelled synthetic fraud-ring training dataset in the workspace. Use before train_model, optionally targeting weak patterns with focus_from_exam (a run_id) or explicit pattern weights."
+      },
+      {
+        "name": "train_model",
+        "description": "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Use after generate_training_data and before run_exam."
+      },
+      {
+        "name": "run_exam",
+        "description": "Score a saved model on a fresh secret exam from the exam server and return a summary (score, overfit gap, coverage, hints). Use to measure a detector after training; exams are rate limited."
+      },
+      {
+        "name": "get_insights",
+        "description": "Return hints, pattern coverage and suggested focus weights from the latest exam run. Use to understand why a detector misses fraud without rerunning an exam."
+      },
+      {
+        "name": "list_runs",
+        "description": "List previous exam runs with their scores and overfit gaps. Use to compare models or find a run_id for focus_from_exam."
+      },
+      {
+        "name": "scan_detector",
+        "description": "Scan detector source files for leakage or cheating (hard-coded wallet ids, labels, seeds, magic thresholds) using the exam server. Use before submitting a detector; paths are relative to the repository root."
+      },
+      {
+        "name": "map_schema",
+        "description": "Save a mapping from your team's column names to RedMule training fields so generated datasets are also exported in your schema. Use once before generating data for your own pipeline."
+      }
+    ]
+  },
+  {
+    "tool": "list_runs",
+    "args": {},
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "runs": []
+    }
+  },
+  {
+    "tool": "run_exam",
+    "args": {
+      "model_name": "starter-fanout-only"
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "run_id": 1,
+      "model_name": "starter-fanout-only",
+      "redmule_score": 23.8,
+      "practice": 99.9,
+      "overfit_gap": 76.1,
+      "escape_rate": 0.762,
+      "false_alarm_rate": 0.0016,
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 3004,
+          "caught": 0.977,
+          "escaped_value_share": 0.118
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 169,
+          "caught": 0,
+          "escaped_value_share": 1
+        }
+      ],
+      "hints": [
+        "Weak on peel_chain (0% caught): generate targeted training data",
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "attempts_left": 29
+    }
+  },
+  {
+    "tool": "get_insights",
+    "args": {},
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "run_id": 1,
+      "model_name": "starter-fanout-only",
+      "hints": [
+        "Weak on peel_chain (0% caught): generate targeted training data",
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 3004,
+          "caught": 0.977,
+          "escaped_value_share": 0.118
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 169,
+          "caught": 0,
+          "escaped_value_share": 1
+        }
+      ],
+      "focus_weights": {
+        "fan_out_fan_in": 0.0909,
+        "peel_chain": 0.9091
+      }
+    }
+  },
+  {
+    "tool": "generate_training_data",
+    "args": {
+      "focus_from_exam": 1,
+      "n_scenarios": 60
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "dataset_id": 4,
+      "path": "data/train_4.csv",
+      "export_path": null,
+      "wallets": 5889,
+      "scenarios": 60,
+      "fraud_share": 0.16,
+      "pattern_counts": {
+        "fan_out_fan_in": 3,
+        "peel_chain": 27
+      },
+      "weights_used": {
+        "fan_out_fan_in": 0.09090909090909091,
+        "peel_chain": 0.9090909090909091
+      },
+      "focus_from_exam": 1
+    }
+  },
+  {
+    "tool": "train_model",
+    "args": {
+      "model_name": "starter-mcp-v2",
+      "base_model": "starter-fanout-only"
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "model_name": "starter-mcp-v2",
+      "train_files": [
+        "data/train_3.csv",
+        "data/train_4.csv"
+      ],
+      "rows": 23686,
+      "practice_score": 99.8,
+      "feature_importance": [
+        {
+          "feature": "age_seconds",
+          "weight": 0.5379
+        },
+        {
+          "feature": "shared_funder_count",
+          "weight": 0.352
+        },
+        {
+          "feature": "out_degree",
+          "weight": 0.0286
+        },
+        {
+          "feature": "top_dest_share",
+          "weight": 0.0257
+        },
+        {
+          "feature": "median_hop_gap_s",
+          "weight": 0.0201
+        },
+        {
+          "feature": "tx_in_count",
+          "weight": 0.0143
+        },
+        {
+          "feature": "same_second_cohort",
+          "weight": 0.0107
+        },
+        {
+          "feature": "in_degree",
+          "weight": 0.0059
+        },
+        {
+          "feature": "tx_out_count",
+          "weight": 0.0048
+        }
+      ]
+    }
+  },
+  {
+    "tool": "run_exam",
+    "args": {
+      "model_name": "starter-mcp-v2"
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "run_id": 2,
+      "model_name": "starter-mcp-v2",
+      "redmule_score": 92.8,
+      "practice": 99.8,
+      "overfit_gap": 7,
+      "escape_rate": 0.068,
+      "false_alarm_rate": 0.0039,
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 3154,
+          "caught": 0.976,
+          "escaped_value_share": 0.134
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 94,
+          "caught": 1,
+          "escaped_value_share": 0
+        }
+      ],
+      "hints": [
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "attempts_left": 28
+    }
+  },
+  {
+    "tool": "scan_detector",
+    "args": {
+      "paths": [
+        "ringer.py"
+      ]
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "scanned": [
+        "ringer.py"
+      ],
+      "findings": [
+        {
+          "path": "ringer.py",
+          "line": 56,
+          "finding": "fraud label reference",
+          "match": "is_fraud"
+        },
+        {
+          "path": "ringer.py",
+          "line": 67,
+          "finding": "demo seed",
+          "match": "--demo-seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 78,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 78,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 85,
+          "finding": "demo seed",
+          "match": "--demo-seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 86,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 87,
+          "finding": "demo seed",
+          "match": "SeedSequence"
+        },
+        {
+          "path": "ringer.py",
+          "line": 87,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 93,
+          "finding": "scenario label reference",
+          "match": "scenario_id"
+        },
+        {
+          "path": "ringer.py",
+          "line": 93,
+          "finding": "fraud label reference",
+          "match": "is_fraud"
+        },
+        {
+          "path": "ringer.py",
+          "line": 95,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 95,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        },
+        {
+          "path": "ringer.py",
+          "line": 115,
+          "finding": "demo seed",
+          "match": "demo_seed"
+        }
+      ]
+    }
+  },
+  {
+    "tool": "map_schema",
+    "args": {
+      "mapping": {
+        "sender_pubkey": "from_wallet"
+      }
+    },
+    "mode": null,
+    "isError": true,
+    "result": "POST /api/schema/map returned HTTP 400: {\"errors\":[\"unknown redmule field 'from_wallet' (for column 'sender_pubkey')\"],\"known_fields\":[\"wallet\",\"in_degree\",\"out_degree\",\"tx_in_count\",\"tx_out_count\",\"age_seconds\",\"median_hop_gap_s\",\"shared_funder_count\",\"same_second_cohort\",\"top_dest_share\",\"pass_through_ratio\",\"funder\",\"first_seen\",\"is_fraud\",\"role\",\"pattern\",\"scenario_id\",\"value_in\"]}"
+  },
+  {
+    "tool": "map_schema",
+    "args": {
+      "mapping": {
+        "sender_pubkey": "wallet"
+      }
+    },
+    "mode": "api",
+    "isError": false,
+    "result": {
+      "mode": "api",
+      "mapping": {
+        "sender_pubkey": "wallet"
+      },
+      "path": "data/schema_map.json"
+    }
+  }
+]

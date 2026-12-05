@@ -25,3 +25,9 @@ alfrd-solana-kit/
 # committed on purpose (public devnet data + model output used by demo-ui):
 # results.json, devnet_tx.csv, devnet_scores.csv
 packages/mcp-server/npm/
+
+# python env, trained models, local db
+.venv/
+models/
+*.db
+.pytest_cache/

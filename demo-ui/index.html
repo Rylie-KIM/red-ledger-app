@@ -13,6 +13,29 @@
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- RedMule API hook START -->
+<script src="api.js"></script>
+<script>
+window.__redmuleLiveData = async function () {
+  const badge = document.getElementById('apiBadge');
+  const setBadge = (live) => { if (badge) { badge.textContent = live ? 'Live API' : 'Static files'; badge.classList.toggle('live', live); } };
+  if (!window.RedMuleAPI || !(await window.RedMuleAPI.available())) { setBadge(false); return null; }
+  const [summary, devnet] = await Promise.all([window.RedMuleAPI.summary(), window.RedMuleAPI.devnetLatest()]);
+  const str = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v == null ? '' : String(v)]));
+  const results = summary && summary.models ? summary : null;
+  const tx = devnet && Array.isArray(devnet.transactions) && devnet.transactions.length ? devnet.transactions.map(str) : null;
+  const scores = devnet && Array.isArray(devnet.scores) && devnet.scores.length
+    ? devnet.scores.map((r) => ({ wallet: String(r.wallet), fraud_score: String(r.fraud_score) })) : null;
+  if (!results && !tx && !scores) { setBadge(false); return null; }
+  setBadge(true);
+  return [results, tx, scores];
+};
+</script>
+<style>
+  .api-badge { font:500 10px 'JetBrains Mono',monospace; letter-spacing:.06em; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); color:#94A3B8; }
+  .api-badge.live { color:#14F195; border-color:rgba(20,241,149,.4); background:rgba(20,241,149,.08); }
+</style>
+<!-- RedMule API hook END -->
 <style>
   /* ================= tokens ================= */
   :root { --ink:#070B14; --ink2:#0B1222; --cyan:#22D3EE; --indigo:#818CF8; --coral:#FB7185; --amber:#FBBF24; --mint:#34D399;
@@ -243,8 +266,10 @@
   <nav>
     <a href="#hero"><span>01</span>Graph</a><a href="#flip"><span>02</span>The flip</a><a href="#dev"><span>03</span>Metrics</a>
     <a href="#insights"><span>04</span>Insights</a><a href="#how"><span>05</span>How it works</a>
+    <!-- RedMule API hook START --><a href="dashboard.html"><span>06</span>Dashboard</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
+  <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">Static files</span><!-- RedMule API hook END -->
   <a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app/tree/hein" target="_blank" rel="noopener">GitHub ↗</a>
 </header>
 <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
@@ -563,7 +588,11 @@ document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
 
 // ================= BOOT =================
 (async () => {
-  const [results, tx, scores] = await Promise.all([load('../results.json', 'json'), load('../devnet_tx.csv'), load('../devnet_scores.csv')]);
+  // RedMule API hook START
+  const live = window.__redmuleLiveData ? await window.__redmuleLiveData().catch(() => null) : null;
+  const [sResults, sTx, sScores] = await Promise.all([live && live[0] ? null : load('../results.json', 'json'), live && live[1] ? null : load('../devnet_tx.csv'), live && live[2] ? null : load('../devnet_scores.csv')]);
+  const [results, tx, scores] = [live?.[0] || sResults, live?.[1] || sTx, live?.[2] || sScores];
+  // RedMule API hook END
   const realResults = !!(results && results.models), realGraph = !!(tx && scores);
   const R = realResults ? results : SAMPLE_RESULTS;
   const graph = realGraph ? { tx, scores } : sampleGraph();
