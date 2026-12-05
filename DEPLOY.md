@@ -8,10 +8,13 @@ All three steps read from `main`. Merge https://github.com/Rylie-KIM/red-ledger-
 
 ## 1. Website → Cloudflare (done)
 
-Live at https://redmule.euanb08.workers.dev. It's a Cloudflare Worker connected to this repo that serves `demo-ui/`
-(the landing page, plus `/llms.txt` and `/.well-known/mcp.json` so agents can find the MCP). It redeploys on every
-push to `main`. To use your own domain instead, open the Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**,
-then update `websiteUrl` in `server.json`.
+Live at https://redmule.euanb08.workers.dev: a Cloudflare Worker that serves `demo-ui/` (configured in
+`wrangler.jsonc`), including `/llms.txt` and `/.well-known/mcp.json` so agents can find the MCP.
+
+The Worker builds from the fork **euanbrown08/red-ledger-app** (branch `main`), not from this repo. After changes
+land here, open https://github.com/euanbrown08/red-ledger-app and click **Sync fork** → **Update branch**;
+Cloudflare then rebuilds automatically. To skip that step, reconnect the Worker to `Rylie-KIM/red-ledger-app`
+under the Worker's **Settings** → **Builds** (the repo owner has to allow the Cloudflare GitHub app).
 
 ## 2. Exam server → Render (~5 min, free)
 

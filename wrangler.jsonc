@@ -1,0 +1,7 @@
+// Cloudflare Worker that serves the RedMule site (demo-ui/) at https://redmule.euanb08.workers.dev.
+// Cloudflare's Git integration runs `npx wrangler deploy`, which reads this file.
+{
+  "name": "redmule",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./demo-ui" }
+}
