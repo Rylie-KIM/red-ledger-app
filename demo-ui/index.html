@@ -257,6 +257,7 @@ window.__redmuleLiveData = async function () {
   .ptx:hover { text-decoration:underline; }
   .css2d { position:absolute; inset:0; pointer-events:none; }
 </style>
+<style>:root{--tick:0px!important}.ticker{display:none!important}</style>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -266,14 +267,13 @@ window.__redmuleLiveData = async function () {
 <!-- ================= HEADER + TICKER ================= -->
 <header id="hdr">
   <a class="brand" href="#hero" aria-label="RedMule home">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-      <circle cx="3.5" cy="12" r="2"/><circle cx="20.5" cy="12" r="2"/>
-      <path d="M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7"/></svg>
+    <canvas id="orbLogo" width="160" height="160" aria-hidden="true" style="width:34px;height:34px;border-radius:50%;box-shadow:0 0 16px #3ef0cf77"></canvas>
     <b>RedMule</b><small>v0.1 · Solana devnet</small>
   </a>
   <nav>
     <a href="#hero"><span>01</span>Graph</a><a href="#flip"><span>02</span>The flip</a><a href="#dev"><span>03</span>Metrics</a>
     <a href="#insights"><span>04</span>Insights</a><a href="#how"><span>05</span>How it works</a>
+    <a href="#workbench">Workbench</a>
     <!-- RedMule API hook START --><a href="dashboard.html"><span>06</span>Dashboard</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
@@ -365,6 +365,22 @@ window.__redmuleLiveData = async function () {
     <span class="c">LiteSVM execution</span><span class="c">Hosted scoring-endpoint harness</span><span class="c">"RedMule Verified" GitHub check</span>
     <span class="c">Public leaderboard</span></div>
 </section>
+
+<!-- ================= 06 WORKBENCH (prototype components) ================= -->
+<section id="workbench">
+  <div class="sec-head"><div class="idx">06 / WORKBENCH · PROTOTYPE</div><h2>Walk through the model, test by test.</h2></div>
+  <iframe id="wbFrame" src="workbench.html" title="Prototype workbench with sample data" scrolling="no" style="display:block;width:100%;height:900px;border:0;color-scheme:normal"></iframe>
+  <script>
+  (() => {
+    const f = document.getElementById('wbFrame');
+    f.addEventListener('load', () => {
+      const body = f.contentDocument.body, fit = () => { f.style.height = Math.ceil(body.getBoundingClientRect().height) + 'px'; };
+      new ResizeObserver(fit).observe(body); fit();
+    });
+  })();
+  </script>
+</section>
+
 
 <!-- ================= FOOTER ================= -->
 <footer>
@@ -1010,6 +1026,27 @@ function build(container, data, real, reduced) {
 }
 
 window.__heroResolve({ build });
+</script>
+<script>
+/* RedMule orb logo */
+(() => {
+  const c = document.getElementById('orbLogo').getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function draw(now) {
+    const t = now / 1200;
+    c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.fillStyle = '#020407'; c.fillRect(0, 0, 160, 160);
+    c.globalCompositeOperation = 'lighter';
+    [['62,240,207', 0, .95], ['120,255,160', 1.7, .8], ['110,150,255', 3.1, 1.05], ['255,180,235', 4.4, .7]].forEach(([col, p, s]) => {
+      c.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const a = i / 60 * Math.PI * 2, r = 54 * (1 + .13 * Math.sin(2 * a + t + p) + .08 * Math.sin(3 * a - t * 1.4 + p));
+        c[i ? 'lineTo' : 'moveTo'](80 + Math.cos(a) * r * s, 80 + Math.sin(a) * r);
+      }
+      c.filter = 'blur(5px)'; c.lineWidth = 9; c.strokeStyle = `rgba(${col},.7)`; c.stroke(); c.fillStyle = `rgba(${col},.12)`; c.fill();
+    });
+    if (!still) requestAnimationFrame(draw);
+  })(0);
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RedMule, Post-drain dispersal</title>
+<style>
+:root{--bg:#07090d;--card:#10141b;--line:#1e242e;--text:#eef2f6;--dim:#7d8794;--teal:#3ef0cf;--red:#ff6b7a;--off:#2b323d;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,-apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#07090df2;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.brand{font-weight:700;font-size:16px}.brand i{color:var(--teal);font-style:normal}
+.problem{border:1px solid var(--teal);background:#3ef0cf1a;color:var(--teal);border-radius:8px;padding:3px 10px}
+.k{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+nav{display:flex;gap:16px;margin-left:auto}nav a{color:var(--dim);text-decoration:none}nav a:hover{color:var(--teal)}
+.note{margin:16px 24px 0;border:1px dashed #5a4a1e;color:#e8c874;border-radius:10px;padding:8px 14px;font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:16px 24px 60px;display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+section{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0;scroll-margin-top:70px}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s6{grid-column:span 6}
+@media(max-width:900px){.s7,.s5,.s6{grid-column:span 12}nav{display:none}}
+h2{margin:0 0 14px;font-size:15px;font-weight:600}
+.big{font-size:76px;font-weight:300;line-height:1;letter-spacing:-.03em}.big small{color:var(--dim);font-size:.6em}
+.up{color:var(--teal)}.bad{color:var(--red)}.dim{color:var(--dim)}.mono{font-family:var(--mono);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:400}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.bar{height:3px;background:var(--off);border-radius:2px;min-width:90px;margin-top:9px}.bar b{display:block;height:100%;background:var(--teal);border-radius:2px}.bar.r b{background:var(--red)}
+.pill{font:11px var(--mono);padding:2px 8px;border-radius:20px;border:1px solid}
+.pass{color:var(--teal);border-color:#3ef0cf55}.fail{color:var(--red);border-color:#ff6b7a66}
+.dots{display:flex;align-items:flex-end;gap:14px;margin-top:18px;overflow-x:auto}
+.col{flex:1;text-align:center}.col div{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;min-height:130px}
+.col u{display:block;width:34px;background-image:radial-gradient(circle,var(--teal) 2.6px,transparent 3px);background-size:8.5px 8.5px}
+.col u.e{background-image:radial-gradient(circle,var(--red) 2.6px,transparent 3px)}
+svg{width:100%;height:auto;display:block}svg text{font:11px var(--mono);fill:var(--dim)}
+pre{margin:0;overflow-x:auto;background:#080b10;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.7 var(--mono)}
+details summary{cursor:pointer;color:var(--teal);margin:6px 0}
+.group td{padding-top:16px;color:var(--teal);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+</style>
+
+
+<style>header .mono{display:none}@media(min-width:1500px){header .mono{display:inline}}header nav{gap:12px;padding:4px 16px}</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:transparent;--card:rgba(14,20,36,.55);--line:rgba(255,255,255,.07);--text:#E6EAF2;--dim:#94A3B8;--teal:#22D3EE;--red:#FB7185;--off:rgba(255,255,255,.08);--mono:'JetBrains Mono',ui-monospace,monospace}
+html,body{background:transparent!important;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+header{display:none!important}
+main{max-width:none;padding:4px 0 24px;gap:24px}
+.note{margin:0 0 20px;border:1px solid rgba(251,191,36,.35);color:#FBBF24;background:rgba(251,191,36,.05)}
+main section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;backdrop-filter:blur(16px)}
+h2{font-weight:600;letter-spacing:-.02em;font-size:17px}
+th,.k{color:#94A3B8}
+.pass{color:#34D399;border-color:rgba(52,211,153,.4)}
+button{border-radius:10px;border-color:rgba(255,255,255,.12);color:var(--text)}
+button.on,#auto{background:#E6EAF2;border-color:#E6EAF2;color:#070B14}
+.stage{text-align:center;padding:12px 6px;border-radius:12px;border:1px solid var(--line);color:var(--dim)}
+.stage.now{background:#E6EAF2;color:#070B14}
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 14px}
+@media(max-width:900px){.loop{grid-template-columns:1fr 1fr}}
+svg circle[fill="#3ef0cf"]{fill:#22D3EE}svg line[stroke="#3ef0cf"]{stroke:#22D3EE}svg circle[fill="#ff6b7a"]{fill:#FB7185}svg line[stroke="#ff6b7a"]{stroke:#FB7185}
+.col u{background-image:radial-gradient(circle,#22D3EE 2.6px,transparent 3px)}.col u.e{background-image:radial-gradient(circle,#FB7185 2.6px,transparent 3px)}
+pre{background:rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><i>◆</i> RedMule</span>
+  <span class="problem">Fraud problem: post-drain dispersal</span>
+  <span class="mono dim">xgb_v2 vs xgb_v1, exam ex_sample, 2 attempts left, LiteSVM local</span>
+  <nav><a href="#gate">Gate</a><a href="#coverage">Coverage</a><a href="#tests">Tests</a><a href="#flow">Flow</a><a href="#data">Data</a><a href="#run">Run</a></nav>
+</header>
+<div class="note">Prototype components with sample data (post-drain dispersal). These are not the results above: no model has been trained or tested on this data.</div>
+
+<main>
+<section class="s7">
+  <div class="k">Drained value caught before cash-out</div>
+  <div class="big">84<small>%</small></div>
+  <div><span class="up">↗ 62 points</span> <span class="dim">from xgb_v1 (22%)</span></div>
+  <table style="margin-top:20px">
+    <tr><th>Model</th><th></th><th class="n">Caught</th><th class="n">False alarms</th></tr>
+    <tr><td>Rules (cap + velocity)</td><td><div class="bar r"><b style="width:14%"></b></div></td><td class="n">14%</td><td class="n">7.8%</td></tr>
+    <tr><td>XGBoost v1, routing-heavy data</td><td><div class="bar r"><b style="width:22%"></b></div></td><td class="n">22%</td><td class="n">2.1%</td></tr>
+    <tr><td>XGBoost v2, post-drain added</td><td><div class="bar"><b style="width:84%"></b></div></td><td class="n">84%</td><td class="n">2.6%</td></tr>
+  </table>
+</section>
+
+<section class="s5" id="gate">
+  <h2>Release gate <span class="pill fail">HOLD, 5 tests failing</span></h2>
+  <table>
+    <tr><th>Metric</th><th class="n">Need</th><th class="n">xgb_v2</th><th></th></tr>
+    <tr><td>Value caught before cash-out</td><td class="n">≥ 80%</td><td class="n">84%</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td>False alarm rate</td><td class="n">≤ 3%</td><td class="n">2.6%</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td>Attacker wallets flagged</td><td class="n">≥ 60%</td><td class="n">63%</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td>Practice minus exam score</td><td class="n">&lt; 10</td><td class="n">8</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td>RedMule Score</td><td class="n">≥ 80</td><td class="n">81.8</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td>Test cases</td><td class="n">32 / 32</td><td class="n">27 / 32</td><td><span class="pill fail">FAIL</span></td></tr>
+  </table>
+  <p class="mono dim">Score = 100 × (1 − escape rate) × (1 − false alarm rate)</p>
+</section>
+
+<section class="s6" id="coverage">
+  <h2>Coverage by pattern</h2>
+  <table>
+    <tr><th>Fraud: value caught</th><th></th><th class="n">v1</th><th class="n">v2</th></tr>
+    <tr><td>Post-drain dispersal</td><td><div class="bar"><b style="width:84%"></b></div></td><td class="n">22%</td><td class="n">84%</td></tr>
+    <tr><td>Fan-out / fan-in (regression)</td><td><div class="bar"><b style="width:93%"></b></div></td><td class="n">94%</td><td class="n">93%</td></tr>
+    <tr><th>Honest: wallets wrongly flagged</th><th></th><th class="n">v1</th><th class="n">v2</th></tr>
+    <tr><td>Owner wallet migration</td><td><div class="bar r"><b style="width:11%"></b></div></td><td class="n">4%</td><td class="n bad">11%</td></tr>
+    <tr><td>Airdrop</td><td><div class="bar r"><b style="width:3%"></b></div></td><td class="n">2%</td><td class="n">3.0%</td></tr>
+    <tr><td>Payroll</td><td><div class="bar r"><b style="width:2%"></b></div></td><td class="n">2%</td><td class="n">2.2%</td></tr>
+    <tr><td>Exchange sweep</td><td><div class="bar r"><b style="width:1%"></b></div></td><td class="n">1%</td><td class="n">1.1%</td></tr>
+  </table>
+</section>
+
+<section class="s6">
+  <h2>Caught vs escaped, by time to cash-out</h2>
+  <div class="mono"><span class="up">● caught</span> &nbsp; <span class="bad">● escaped</span></div>
+  <div class="dots">
+    <div class="col"><div><u style="height:51px"></u><u class="e" style="height:68px"></u></div><span class="k">&lt;1s</span><br><span class="mono">42%</span></div>
+    <div class="col"><div><u style="height:102px"></u><u class="e" style="height:25px"></u></div><span class="k">1–5s</span><br><span class="mono">80%</span></div>
+    <div class="col"><div><u style="height:110px"></u><u class="e" style="height:17px"></u></div><span class="k">5–30s</span><br><span class="mono">87%</span></div>
+    <div class="col"><div><u style="height:119px"></u><u class="e" style="height:8px"></u></div><span class="k">30s–5m</span><br><span class="mono">93%</span></div>
+    <div class="col"><div><u style="height:119px"></u><u class="e" style="height:8px"></u></div><span class="k">&gt;5m</span><br><span class="mono">94%</span></div>
+  </div>
+</section>
+
+<section id="tests">
+  <h2>Test cases (32), post-drain dispersal, xgb_v2</h2>
+  <p class="mono dim">Pass: fraud cases ≥ 0.80 value caught before cash-out, honest cases ≤ 0.03 false alarm rate</p>
+  <div class="scroll"><table>
+    <tr><th>ID</th><th>Test</th><th>Why it is run</th><th class="n">Result</th><th>Status</th></tr>
+    <tr class="group"><td colspan="5">Core and speed</td></tr>
+    <tr><td class="mono">T01</td><td>Standard post-drain</td><td class="dim">Baseline for the problem</td><td class="n">0.88</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T02</td><td>Cash-out under 1 s</td><td class="dim">Almost no time to react</td><td class="n">0.42</td><td><span class="pill fail">FAIL</span></td></tr>
+    <tr><td class="mono">T03</td><td>Cash-out 1–30 s</td><td class="dim">Typical instant liquidation</td><td class="n">0.85</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T04</td><td>Cash-out 5–10 min</td><td class="dim">A slower attacker should be easy</td><td class="n">0.94</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T05</td><td>Whole drain within 2 s</td><td class="dim">Burst arrives in one chunk</td><td class="n">0.81</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T06</td><td>Dispersal over 1–6 h</td><td class="dim">Slow drip evades velocity rules</td><td class="n">0.69</td><td><span class="pill fail">FAIL</span></td></tr>
+    <tr class="group"><td colspan="5">Scale and shape</td></tr>
+    <tr><td class="mono">T07</td><td>5 receiving wallets</td><td class="dim">Small split looks like normal use</td><td class="n">0.80</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T08</td><td>50 receiving wallets</td><td class="dim">Mid-size split</td><td class="n">0.89</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T09</td><td>500 receiving wallets</td><td class="dim">Weak signal per wallet</td><td class="n">0.86</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T10</td><td>2,000 receiving wallets</td><td class="dim">Extreme split and detector latency</td><td class="n">0.83</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T11</td><td>One extra hop</td><td class="dim">Funds move on before cash-out</td><td class="n">0.87</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T12</td><td>Three extra hops</td><td class="dim">Cash-out is far from the victim</td><td class="n">0.90</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T13</td><td>Even amounts</td><td class="dim">Scripted equal split</td><td class="n">0.91</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T14</td><td>Skewed amounts</td><td class="dim">A few wallets carry most value</td><td class="n">0.82</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T15</td><td>Partial drain (40%)</td><td class="dim">Victim is not emptied</td><td class="n">0.81</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr class="group"><td colspan="5">Wallet type, evasion, privacy</td></tr>
+    <tr><td class="mono">T16</td><td>All receivers fresh</td><td class="dim">No history to learn from</td><td class="n">0.84</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T17</td><td>Aged receivers</td><td class="dim">Rented or pre-warmed wallets</td><td class="n">0.80</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T18</td><td>Verified-KYC receivers</td><td class="dim">KYC must not clear a wallet</td><td class="n">0.82</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T19</td><td>No-KYC receivers</td><td class="dim">Anonymous receivers</td><td class="n">0.89</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T20</td><td>Camouflaged in honest traffic</td><td class="dim">Precision under noise</td><td class="n">0.83</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T21</td><td>Amounts hidden</td><td class="dim">Privacy Ring conditions</td><td class="n">0.74</td><td><span class="pill fail">FAIL</span></td></tr>
+    <tr><td class="mono">T22</td><td>Amounts hidden, 500 wallets</td><td class="dim">Shape and timing only, at scale</td><td class="n">0.71</td><td><span class="pill fail">FAIL</span></td></tr>
+    <tr class="group"><td colspan="5">Honest look-alikes (false alarm rate)</td></tr>
+    <tr><td class="mono">T23</td><td>Payroll fan-out</td><td class="dim">Looks like dispersal</td><td class="n">0.022</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T24</td><td>Airdrop fan-out</td><td class="dim">Many small sends to new wallets</td><td class="n">0.030</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T25</td><td>Exchange sweep</td><td class="dim">Looks like consolidation</td><td class="n">0.011</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T26</td><td>Owner moves to own new wallet</td><td class="dim">Closest honest match to a drain</td><td class="n">0.110</td><td><span class="pill fail">FAIL</span></td></tr>
+    <tr><td class="mono">T27</td><td>Honest swaps and off-ramps</td><td class="dim">Cashing out is not fraud</td><td class="n">0.014</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T28</td><td>Peer-to-peer background</td><td class="dim">Ordinary traffic</td><td class="n">0.008</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr class="group"><td colspan="5">Regression and integrity</td></tr>
+    <tr><td class="mono">T29</td><td>Routing fan-out / fan-in</td><td class="dim">Retraining must not break routing</td><td class="n">0.93</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T30</td><td>Hard-coded wallet or mint scan</td><td class="dim">Detector must not memorise tests</td><td class="n">0 findings</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T31</td><td>Wallet addresses renamed</td><td class="dim">Result must not depend on addresses</td><td class="n">Δ 0.00</td><td><span class="pill pass">PASS</span></td></tr>
+    <tr><td class="mono">T32</td><td>Latency on 50k transactions</td><td class="dim">Must beat the cash-out (&lt; 5 s)</td><td class="n">2.1 s</td><td><span class="pill pass">PASS</span></td></tr>
+  </table></div>
+</section>
+
+<section class="s7" id="flow">
+  <h2>Wallet flow (sample structure)</h2>
+  <svg viewBox="0 0 665 300" role="img" aria-label="Victim wallet sends to many wallets, which send to swap, off-ramp and bridge">
+    <g stroke="#3ef0cf" stroke-opacity=".5" fill="none">
+      <path d="M70 150L290 30M70 150L290 70M70 150L290 110M70 150L290 150M70 150L290 190M70 150L290 230M70 150L290 270"/>
+      <path d="M290 30L560 70M290 70L560 150M290 110L560 70M290 190L560 230M290 230L560 150"/>
+    </g>
+    <path d="M290 150L560 70M290 270L560 230" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+    <circle cx="70" cy="150" r="12" fill="#eef2f6"/><text x="45" y="180">victim</text>
+    <g fill="#3ef0cf"><circle cx="290" cy="30" r="7"/><circle cx="290" cy="70" r="7"/><circle cx="290" cy="110" r="7"/><circle cx="290" cy="190" r="7"/><circle cx="290" cy="230" r="7"/></g>
+    <g fill="#ff6b7a"><circle cx="290" cy="150" r="7"/><circle cx="290" cy="270" r="7"/></g>
+    <g fill="#2b323d" stroke="#7d8794"><rect x="560" y="58" width="24" height="24" rx="5"/><rect x="560" y="138" width="24" height="24" rx="5"/><rect x="560" y="218" width="24" height="24" rx="5"/></g>
+    <text x="592" y="74">swap</text><text x="592" y="154">off-ramp</text><text x="592" y="234">bridge</text>
+    <text x="250" y="295">all 78 receivers</text>
+  </svg>
+  <div class="mono"><span class="up">● flagged before cash-out</span> &nbsp; <span class="bad">● missed</span></div>
+</section>
+
+<section class="s5" id="analytics">
+  <h2>Drain analytics (case T01)</h2>
+  <table>
+    <tr><td class="dim">Receiving wallets</td><td class="n">78</td></tr>
+    <tr><td class="dim">Value drained (test token)</td><td class="n">2,282.86</td></tr>
+    <tr><td class="dim">Time to disperse</td><td class="n">38.4 s</td></tr>
+    <tr><td class="dim">Median time to cash-out</td><td class="n bad">7.1 s</td></tr>
+    <tr><td class="dim">Cashed out within 30 s</td><td class="n bad">64 of 78</td></tr>
+    <tr><td class="dim">Swap / off-ramp / bridge</td><td class="n">25 / 31 / 22</td></tr>
+  </table>
+  <p class="k" style="margin-top:16px">Share of value gone over 38 s</p>
+  <div class="dots" style="gap:4px;margin-top:0"><div class="col"><div><u style="height:8.5px;width:17px"></u></div></div><div class="col"><div><u style="height:17.0px;width:17px"></u></div></div><div class="col"><div><u style="height:25.5px;width:17px"></u></div></div><div class="col"><div><u style="height:34.0px;width:17px"></u></div></div><div class="col"><div><u style="height:34.0px;width:17px"></u></div></div><div class="col"><div><u style="height:51.0px;width:17px"></u></div></div><div class="col"><div><u style="height:51.0px;width:17px"></u></div></div><div class="col"><div><u style="height:68.0px;width:17px"></u></div></div><div class="col"><div><u style="height:76.5px;width:17px"></u></div></div><div class="col"><div><u style="height:93.5px;width:17px"></u></div></div><div class="col"><div><u style="height:102.0px;width:17px"></u></div></div><div class="col"><div><u style="height:110.5px;width:17px"></u></div></div></div>
+</section>
+
+<section>
+  <h2>Missed wallets (practice only)</h2>
+  <div class="scroll"><table>
+    <tr><th>Wallet</th><th class="n">Score</th><th>Likely reason</th></tr>
+    <tr><td class="mono">9axo…os4s</td><td class="n">0.41</td><td class="dim">Has prior history</td></tr>
+    <tr><td class="mono">G63e…dgtx</td><td class="n">0.33</td><td class="dim">Verified KYC</td></tr>
+    <tr><td class="mono">13z2…sgPp</td><td class="n">0.18</td><td class="dim">Cashed out in under 1 s</td></tr>
+  </table></div>
+  <p class="mono dim">The exam returns totals only, never per-wallet results.</p>
+</section>
+
+<section>
+  <h2>Transfers, case T01, victim CSjH…Rem7 (78 receivers)</h2>
+  <div class="scroll"><table class="mono">
+    <tr><th>+ sec</th><th>Signature</th><th>From</th><th>To</th><th class="n">Amount (test token)</th></tr>
+    <tr><td>0.00</td><td>3j2L…wUHE</td><td>CSjH…Rem7</td><td>83re…2ATL</td><td class="n">30.276124</td></tr>
+    <tr><td>0.37</td><td>5Fr7…tGBE</td><td>CSjH…Rem7</td><td>9axo…os4s</td><td class="n">42.870787</td></tr>
+    <tr><td>0.83</td><td>JowQ…hfe8</td><td>CSjH…Rem7</td><td>G63e…dgtx</td><td class="n">25.777816</td></tr>
+    <tr><td>1.75</td><td>4E2i…49F</td><td>CSjH…Rem7</td><td>BDCh…gv4T</td><td class="n">41.894160</td></tr>
+    <tr><td>1.75</td><td>2oNS…T3q6</td><td>CSjH…Rem7</td><td>CQva…fEfg</td><td class="n">40.184898</td></tr>
+    <tr><td>1.99</td><td>4X3m…o4t4</td><td>CSjH…Rem7</td><td>6Qab…iraG</td><td class="n">12.946897</td></tr>
+  </table></div>
+  <p class="mono dim">SPL transferChecked, 6 decimals, as USDC, throwaway mint, associated token accounts, executed in LiteSVM, not devnet</p>
+</section>
+
+<section id="data">
+  <h2>Datasets</h2>
+  <div class="scroll"><table>
+    <tr><th>Dataset</th><th class="n">Scenarios</th><th class="n">Transactions</th><th class="n">Wallets</th><th class="n">Fraud wallets</th><th>Use</th></tr>
+    <tr><td class="mono">train_v1</td><td class="n">223</td><td class="n">24,883</td><td class="n">9,527</td><td class="n">2,411</td><td class="dim">Before model</td></tr>
+    <tr><td class="mono">train_v2</td><td class="n">343</td><td class="n">38,169</td><td class="n">14,879</td><td class="n">5,388</td><td class="dim">After model</td></tr>
+    <tr><td class="mono">practice</td><td class="n">80</td><td class="n">8,844</td><td class="n">3,491</td><td class="n">1,135</td><td class="dim">Wallet debugging</td></tr>
+    <tr><td class="mono">cases/T01–T29</td><td class="n" colspan="4">one small set per test case</td><td class="dim">Test cases</td></tr>
+  </table></div>
+  <details open><summary><span class="mono">wallet_features</span> <span class="dim">one row per wallet, what the model reads</span></summary><div class="scroll"><table><tr><th style="width:24%">Column</th><th>Meaning</th><th>Example</th><th style="width:14%">Use</th></tr><tr><td class="mono">wallet</td><td>Wallet address</td><td class="mono dim">9mZ1…HrXU</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">kyc_status</td><td>verified, basic or none</td><td class="mono dim">none</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">in_degree</td><td>Distinct senders</td><td class="mono dim">2</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">out_degree</td><td>Distinct receivers</td><td class="mono dim">1</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">tx_in_count</td><td>Transfers received</td><td class="mono dim">2</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">tx_out_count</td><td>Transfers sent</td><td class="mono dim">1</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">first_seen</td><td>First activity (Unix s)</td><td class="mono dim">1762753604</td><td><span class='dim'>time cut</span></td></tr><tr><td class="mono">last_seen</td><td>Last activity (Unix s)</td><td class="mono dim">1764607887</td><td><span class='dim'>time cut</span></td></tr><tr><td class="mono">age_seconds</td><td>Last seen minus first seen</td><td class="mono dim">1854283</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">funder</td><td>First wallet that sent to it</td><td class="mono dim">EzbG…yvVH</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">shared_funder_count</td><td>Other wallets with the same funder</td><td class="mono dim">1</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">median_hop_gap_s</td><td>Median seconds from receiving to sending</td><td class="mono dim">1.599</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">pass_through_ratio</td><td>Share of received value sent on</td><td class="mono dim">0.4068</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">share_from_no_kyc</td><td>Share of value from no-KYC wallets</td><td class="mono dim">0</td><td><span class='pill pass'>INPUT</span></td></tr><tr><td class="mono">cashout_type</td><td>swap, offramp or bridge</td><td class="mono dim">swap</td><td><span class='pill fail'>EXCLUDED</span></td></tr><tr><td class="mono">seconds_to_cashout</td><td>Seconds from receipt to cash-out</td><td class="mono dim">1.599</td><td><span class='pill fail'>EXCLUDED</span></td></tr></table></div></details><details><summary><span class="mono">transactions</span> <span class="dim">one row per token transfer</span></summary><div class="scroll"><table><tr><th style="width:24%">Column</th><th>Meaning</th><th>Example</th><th style="width:14%">Use</th></tr><tr><td class="mono">tx_id</td><td>Signature on local Solana</td><td class="mono dim">3j2L…wUHE</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">slot</td><td>Slot number</td><td class="mono dim">8176413</td><td><span class='dim'>order</span></td></tr><tr><td class="mono">timestamp</td><td>Simulated time</td><td class="mono dim">1764817765.371</td><td><span class='dim'>order</span></td></tr><tr><td class="mono">from_wallet</td><td>Sender</td><td class="mono dim">CSjH…Rem7</td><td><span class='dim'>graph</span></td></tr><tr><td class="mono">to_wallet</td><td>Receiver</td><td class="mono dim">83re…2ATL</td><td><span class='dim'>graph</span></td></tr><tr><td class="mono">amount</td><td>Token amount, empty in private mode</td><td class="mono dim">30.276124</td><td><span class='dim'>features</span></td></tr><tr><td class="mono">mint</td><td>Throwaway test token</td><td class="mono dim">Fi51…Y7gH</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">fee_payer</td><td>Who paid the fee</td><td class="mono dim">4Kra…jQYL</td><td><span class='dim'>key</span></td></tr></table></div></details><details><summary><span class="mono">labels</span> <span class="dim">training and practice only, never in the exam</span></summary><div class="scroll"><table><tr><th style="width:24%">Column</th><th>Meaning</th><th>Example</th><th style="width:14%">Use</th></tr><tr><td class="mono">wallet</td><td>Wallet address</td><td class="mono dim">CSjH…Rem7</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">is_fraud</td><td>1 for attacker wallets</td><td class="mono dim">0</td><td><span class='dim'>target</span></td></tr><tr><td class="mono">role</td><td>victim, mule, collector, cashout, honest</td><td class="mono dim">victim</td><td><span class='dim'>analysis</span></td></tr><tr><td class="mono">pattern</td><td>Fraud or honest pattern</td><td class="mono dim">post_drain_dispersal</td><td><span class='dim'>analysis</span></td></tr><tr><td class="mono">modifiers</td><td>Extra conditions</td><td class="mono dim">empty</td><td><span class='dim'>analysis</span></td></tr><tr><td class="mono">scenario_id</td><td>Groups one scenario</td><td class="mono dim">cases/T01_s0</td><td><span class='dim'>analysis</span></td></tr></table></div></details><details><summary><span class="mono">scenarios</span> <span class="dim">training and practice only</span></summary><div class="scroll"><table><tr><th style="width:24%">Column</th><th>Meaning</th><th>Example</th><th style="width:14%">Use</th></tr><tr><td class="mono">scenario_id</td><td>Scenario key</td><td class="mono dim">cases/T01_s0</td><td><span class='dim'>key</span></td></tr><tr><td class="mono">pattern</td><td>Pattern name</td><td class="mono dim">post_drain_dispersal</td><td><span class='dim'>analysis</span></td></tr><tr><td class="mono">fraud_value</td><td>Value the attacker moved</td><td class="mono dim">2282.86</td><td><span class='dim'>metric</span></td></tr><tr><td class="mono">cashout_time</td><td>First cash-out time</td><td class="mono dim">1764817772</td><td><span class='dim'>metric</span></td></tr></table></div></details><p class="mono dim">Excluded columns are only known at or after cash-out. Features must also be computed with a cut-off before cash-out.</p>
+</section>
+
+<section class="s7" id="run">
+  <h2>Detector under test</h2>
+  <table>
+    <tr><td class="dim">Model</td><td>XGBoost, one score per wallet (0–1), flagged at ≥ 0.5</td></tr>
+    <tr><td class="dim">Task</td><td>Find wallets receiving drained funds before they cash out</td></tr>
+    <tr><td class="dim">Baseline</td><td>Per-transaction cap + velocity rules</td></tr>
+    <tr><td class="dim">Mode</td><td>Streaming, 20 chunks</td></tr>
+  </table>
+  <pre style="margin-top:12px">python detectors/detect.py --in &lt;input_dir&gt; --out predictions.json</pre>
+</section>
+
+<section class="s5">
+  <h2>Run history</h2>
+  <table>
+    <tr><th>Run</th><th>Model</th><th class="n">Score</th><th class="n">Gap</th></tr>
+    <tr><td class="mono">#3</td><td>xgb_v2</td><td class="n">81.8</td><td class="n">8</td></tr>
+    <tr><td class="mono">#2</td><td>xgb_v1</td><td class="n">21.5</td><td class="n bad">61</td></tr>
+    <tr><td class="mono">#1</td><td>rules</td><td class="n">12.9</td><td class="n">4</td></tr>
+  </table>
+</section>
+</main>
+
+<style>
+.ctl{grid-column:span 12;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+button{font:12px var(--mono);background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:5px 14px;cursor:pointer}
+button:hover{color:var(--text);border-color:var(--teal)}button.on{background:var(--teal);border-color:var(--teal);color:#04120f}
+input[type=range]{accent-color:var(--teal);vertical-align:middle}
+tr.t{cursor:pointer}tr.t:hover td,tr.sel td{background:#3ef0cf0d}tr.why td{color:var(--dim);font:12px var(--mono);background:#080b10;padding:10px}
+.bar b{transition:width .4s}
+.logo{width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-right:8px}
+body{background:#030508}section{background:#0b1015e6;box-shadow:inset 0 0 40px #3ef0cf08}
+#prog{flex:1;min-width:140px;height:4px;background:var(--off);border-radius:2px}#prog b{display:block;height:100%;width:0;background:var(--teal)}
+.node{cursor:pointer}.node:hover{stroke:#fff;stroke-width:2}
+</style>
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const main=$('main'), gate=$('#gate'), head=main.children[0], tests=$('#tests'), flow=$('#flow');
+// all numbers below are made-up sample values
+const M={rules:{name:'Rules',caught:14,fa:7.8,share:11,gap:4},v1:{name:'xgb_v1',caught:22,fa:2.1,share:17,gap:61},v2:{name:'xgb_v2',caught:84,fa:2.6,share:63,gap:8}};
+let model='v2', th=0.5, filter='all';
+
+/* controls */
+const ctl=el(`<section class="ctl">
+ <span><span class="k">Model</span> <button data-m="rules">Rules</button> <button data-m="v1">xgb_v1</button> <button data-m="v2">xgb_v2</button></span>
+ <span><span class="k">Flag threshold</span> <input id="th" type="range" min="0.2" max="0.8" step="0.05" value="0.5"> <span class="mono" id="thv">0.50</span></span>
+ <button id="run">▶ Run exam</button><div id="prog"><b></b></div><span class="mono dim" id="status">idle</span></section>`);
+main.prepend(ctl);
+ctl.after(flow,$('#analytics'));
+
+/* tests */
+const rows=$$('table tr',tests).filter(r=>r.cells.length===5&&r.cells[0].tagName==='TD');
+rows.forEach(r=>{r.classList.add('t');r.base=r.cells[3].textContent;r.id_=r.cells[0].textContent;
+ r.onclick=()=>{const n=r.nextElementSibling;if(n&&n.classList.contains('why')){n.remove();r.classList.remove('sel');return}
+  const i=+r.id_.slice(1), data=i<=29?`data/cases/${r.id_}/`:'no dataset (checks the detector itself)';
+  r.after(el(`<table><tbody><tr class="why"><td colspan="5">pattern: ${i<=22?'post_drain_dispersal':i<=28?'honest traffic':i==29?'fan_out_fan_in':'integrity check'}, data: ${data}, ${model}: ${r.cells[3].textContent}, threshold ${th.toFixed(2)}</td></tr></tbody></table>`).rows[0]);r.classList.add('sel')}});
+const bar=el(`<p><button data-f="all">All 32</button> <button data-f="FAIL">Failing</button> <button data-f="PASS">Passing</button> <span class="mono dim">click a row for details</span></p>`);
+$('h2',tests).after(bar);
+
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function values(){const m=M[model],d=0.5-th;return{caught:Math.round(clamp(m.caught+d*50,0,99)),fa:+(m.fa*Math.exp(d*4)).toFixed(1),share:Math.round(clamp(m.share+d*60,0,99)),gap:m.gap}}
+
+function render(){
+ $$('.why',tests).forEach(x=>x.remove());
+ const v=values(), score=+(v.caught*(1-v.fa/100)).toFixed(1), d=0.5-th;
+ let passed=0, cur={};
+ rows.forEach(r=>{const i=+r.id_.slice(1);let text=r.base, ok=true;
+  if(i<=22||i==29){let x=parseFloat(r.base);if(model!=='v2')x*=i==29?(model==='v1'?1.01:.7):(model==='v1'?.26:.17);x=clamp(x+d*.5,0,.99);text=x.toFixed(2);ok=x>=.80}
+  else if(i<=28){let x=parseFloat(r.base)*(model==='rules'?3:model==='v1'?.7:1)*Math.exp(d*4);x=Math.min(x,1);text=x.toFixed(3);ok=x<=.0300001}
+  r.cells[3].textContent=text;r.cells[4].innerHTML=`<span class="pill ${ok?'pass':'fail'}">${ok?'PASS':'FAIL'}</span>`;r.classList.remove('sel');
+  r.ok=ok;passed+=ok;cur[r.id_]=ok;r.hidden=filter!=='all'&&(ok?'PASS':'FAIL')!==filter});
+ $$('.group',tests).forEach(g=>g.hidden=filter!=='all');
+ $('h2',tests).textContent=`Test cases (32), post-drain dispersal, ${M[model].name}`;
+ $('.big',head).innerHTML=`${v.caught}<small>%</small>`;
+ const delta=v.caught-M.v1.caught;
+ $('.big',head).nextElementSibling.innerHTML=`<span class="${delta<0?'bad':'up'}">${delta>=0?'↗ +':'↘ '}${delta} points</span> <span class="dim">vs xgb_v1 at 0.50, showing ${M[model].name}</span>`;
+ const g=$$('table tr',gate).slice(1), vals=[[v.caught+'%',v.caught>=80],[v.fa+'%',v.fa<=3],[v.share+'%',v.share>=60],[v.gap,v.gap<10],[score,score>=80],[passed+' / 32',passed===32]];
+ g.forEach((r,i)=>{r.cells[2].textContent=vals[i][0];r.cells[3].innerHTML=`<span class="pill ${vals[i][1]?'pass':'fail'}">${vals[i][1]?'PASS':'FAIL'}</span>`});
+ const ship=vals.every(x=>x[1]);
+ $('h2',gate).innerHTML=`Release gate <span class="pill ${ship?'pass':'fail'}">${ship?'SHIP':'HOLD, '+(32-passed)+' tests failing'}</span>`;
+ $$('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===model));
+ $$('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
+}
+$$('[data-m]').forEach(b=>b.onclick=()=>{model=b.dataset.m;render()});
+$$('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;render()});
+$('#th').oninput=e=>{th=+e.target.value;$('#thv').textContent=th.toFixed(2);render()};
+
+/* run exam animation */
+$('#run').onclick=()=>{let k=0;$('#run').disabled=true;main.querySelectorAll(':scope>section:not(.ctl)').forEach(s=>s.style.opacity=.25);
+ const t=setInterval(()=>{k++;$('#prog b').style.width=k*5+'%';$('#status').textContent=`simulated: chunk ${k}/20`;
+  if(k===20){clearInterval(t);$('#run').disabled=false;$('#status').textContent='simulated run complete';main.querySelectorAll(':scope>section').forEach(s=>s.style.opacity=1);render()}},150)};
+
+/* wallet flow: click nodes, replay */
+const svg=$('svg',flow), info=el('<pre style="margin-top:10px">Click a wallet, or replay the drain.</pre>'), play=el('<button>▶ Replay drain</button>');
+$('h2',flow).after(play);svg.after(info);
+const R=[["83re…2ATL",0.0,30.276124,"swap",0.591,"none",1],["9axo…s4os",0.37,42.870787,"bridge",1.679,"none",1],["G63e…dgtx",0.83,25.777816,"offramp",0.618,"none",1],["BDCh…gv4T",1.75,41.89416,"offramp",2.066,"none",0],["CQva…fEfg",1.75,40.184898,"offramp",145.621,"verified",0],["6Qab…raGG",1.99,12.946897,"swap",17.357,"none",0],["13z2…gsPp",2.27,12.972541,"offramp",2.006,"verified",1],["7yM3…E6eH",3.0,23.182185,"offramp",0.534,"basic",1],["8XhK…adtA",3.61,18.274002,"offramp",8.8,"none",0],["GSn1…X4oW",3.68,25.468774,"swap",1.305,"none",0],["7xEW…GKPD",4.15,36.111135,"offramp",5.516,"none",0],["EkL6…44wB",4.21,15.550685,"offramp",1.876,"none",0],["Ab7e…4sEc",4.23,32.317642,"offramp",10.021,"none",0],["Fj4d…ptGe",4.62,31.770222,"offramp",3.747,"none",0],["G3yA…j5Rn",4.62,21.462787,"offramp",97.942,"verified",0],["H3pZ…U6aq",6.72,12.29333,"bridge",67.445,"none",0],["BVJP…xUgG",8.27,38.794652,"swap",1.616,"none",0],["5Kxx…UCcR",8.41,11.896106,"swap",2.028,"none",0],["8ZgL…8MEr",8.83,45.001953,"bridge",4.208,"none",0],["BpGv…EbS6",9.9,38.308393,"bridge",299.23,"basic",0],["EF3j…ecJm",9.93,35.987534,"swap",16.344,"none",0],["FxKo…ciBz",10.21,23.159592,"bridge",1.26,"verified",0],["3DHq…gCer",10.66,39.540925,"bridge",1.352,"none",0],["57xd…aGKd",12.62,28.853395,"offramp",9.266,"none",0],["CDmy…J5SA",13.0,23.289188,"bridge",9.796,"verified",0],["Bmbm…gGxN",13.26,46.183893,"offramp",3.144,"none",0],["9jD6…4SzM",14.47,22.897877,"swap",1.213,"none",0],["5nga…CQEg",16.03,29.687003,"swap",4.624,"none",0],["zVcp…tnPd",16.07,31.585772,"bridge",2.116,"none",0],["DmUy…F9Qw",16.32,15.62625,"swap",6.86,"none",0],["3QY5…5mNW",16.8,17.099344,"bridge",0.723,"basic",1],["7Nrw…G34x",17.58,45.600268,"bridge",1.319,"none",0],["9Cq3…gHwh",18.03,28.074042,"bridge",9.007,"none",0],["57JN…CTCn",18.43,24.766111,"offramp",31.639,"basic",0],["5oXm…xiv4",18.96,23.782536,"swap",8.668,"basic",0],["6gHC…qNCE",19.19,15.470905,"swap",0.573,"none",1],["7g4T…wvqj",19.5,41.734998,"bridge",3.076,"none",0],["C7R3…bVVE",19.66,40.625575,"swap",11.299,"none",0],["88FE…2WL2",19.89,31.207378,"bridge",35.461,"none",0],["EBnt…hUZn",23.08,45.727579,"offramp",8.303,"none",0],["3yjx…ZxQr",23.1,20.463212,"offramp",2.195,"none",0],["2dkY…s4Le",23.54,43.584319,"bridge",10.666,"verified",0],["EGZt…NiRu",23.72,22.011075,"offramp",14.428,"basic",0],["8iSi…q7fg",23.94,36.254677,"swap",2.324,"none",0],["9wQP…DP3K",24.26,14.027552,"swap",0.778,"verified",1],["7yHM…gF4t",24.64,24.588121,"offramp",3.971,"none",0],["GQV6…dMQ1",25.22,40.154778,"offramp",24.894,"none",0],["CF41…eAG6",25.5,22.707148,"swap",6.521,"basic",0],["4Rw9…QJD6",25.55,35.29295,"bridge",174.362,"none",0],["GbFq…yjpk",26.01,28.477019,"swap",27.447,"none",0],["DFNh…ZWbz",26.51,14.255225,"offramp",17.051,"verified",0],["DjPR…BnBH",28.56,45.322679,"bridge",7.375,"basic",0],["ER7H…pEFz",28.98,42.242103,"swap",277.304,"none",0],["FAp9…8zsS",29.21,18.559144,"offramp",6.731,"basic",0],["6QnA…iDgC",29.35,28.81071,"swap",7.251,"verified",0],["8V9a…dNVV",29.35,42.592231,"offramp",20.901,"none",0],["DZam…P1rE",29.49,44.846319,"offramp",0.535,"none",1],["5xFc…WwZM",29.54,21.160851,"swap",3.359,"basic",0],["4uVX…aJst",30.33,37.713599,"swap",154.756,"none",0],["GZ5k…xRnc",30.44,44.469977,"swap",137.489,"none",0],["Hmgc…WWas",31.35,36.665604,"bridge",9.129,"none",0],["Aw8y…kqoe",31.74,17.858181,"bridge",7.424,"none",0],["5Bvy…VNtf",31.93,37.364721,"bridge",1.373,"none",0],["E3K3…rZBA",32.15,15.055162,"swap",4.324,"verified",0],["39ef…Xd7n",32.46,14.542888,"swap",1.509,"basic",0],["71vr…Vz1o",32.67,14.149373,"offramp",17.286,"none",0],["GBhN…qZbq",33.38,13.659199,"offramp",105.19,"none",0],["AXRW…9S5Y",33.46,32.425742,"offramp",11.822,"none",0],["ArqF…ZHGT",33.7,41.906101,"offramp",20.976,"basic",0],["4JXe…ifWf",34.23,31.279425,"swap",62.66,"none",0],["ES2e…7rDr",34.37,11.579344,"swap",25.351,"none",0],["AVMM…J9MH",34.98,21.184465,"offramp",0.541,"verified",1],["52L8…bA8V",35.67,43.635186,"bridge",27.456,"none",0],["H2RP…mSo4",37.49,12.491239,"offramp",41.038,"none",0],["Ho72…Wv3v",37.61,30.421482,"bridge",1.639,"none",0],["Dnmh…X9RT",38.1,44.601232,"offramp",1.948,"none",0],["Afga…psgo",38.38,24.128295,"bridge",82.231,"none",0],["DAUY…uNUm",38.38,44.124104,"offramp",0.563,"basic",1]];  // address, +sec, amount, cash-out, sec to cash-out, KYC, missed (sample)
+const OUT={swap:[130,'swap'],offramp:[300,'off-ramp'],bridge:[470,'bridge']};
+const pos=i=>[190+(i%6)*52+(Math.floor(i/6)%2)*14, 40+Math.floor(i/6)*43];
+const line=(x1,y1,x2,y2,miss)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${miss?'#ff6b7a':'#3ef0cf'}" stroke-opacity="${miss?.7:.35}"/>`;
+svg.setAttribute('viewBox','0 0 665 600');
+svg.setAttribute('aria-label','Victim wallet sends to 78 wallets, which cash out to swap, off-ramp and bridge');
+svg.innerHTML=R.map((r,i)=>{const [x,y]=pos(i),o=OUT[r[3]][0];return `<g class="e">${line(50,300,x,y,r[6])}${line(x,y,570,o,r[6])}</g>`}).join('')
+ +R.map((r,i)=>{const [x,y]=pos(i);return `<circle class="node" data-i="${i}" cx="${x}" cy="${y}" r="6" fill="${r[6]?'#ff6b7a':'#3ef0cf'}"><title>${r[0]}</title></circle>`}).join('')
+ +'<circle class="node" data-i="v" cx="50" cy="300" r="12" fill="#eef2f6"/><text x="28" y="330">victim</text>'
+ +Object.values(OUT).map(([y,n])=>`<rect x="570" y="${y-13}" width="26" height="26" rx="5" fill="#2b323d" stroke="#7d8794"/><text x="604" y="${y+4}">${n}</text>`).join('')
+ +'<text x="230" y="596">all 78 receivers</text>';
+svg.onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;
+ if(i==='v'){info.textContent='CSjH…Rem7\nvictim, 78 receivers, verified KYC';return}
+ const r=R[i];info.textContent=`${r[0]}${r[6]?'  MISSED (sample)':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}`};
+play.onclick=()=>$$('g.e',svg).forEach((g,i)=>g.animate([{opacity:0},{opacity:1}],{duration:300,delay:R[i][1]*120,fill:'backwards'}));
+render();
+
+/* hero: morphing iridescent orb behind a dot matrix */
+const cv=el('<canvas class="logo" width="240" height="240" aria-hidden="true"></canvas>'), cx=cv.getContext('2d');
+$('.brand i').replaceWith(cv);
+function ring(t,R,phase,squash){cx.beginPath();for(let i=0;i<=90;i++){const a=i/90*Math.PI*2;
+  const r=R*(1+.13*Math.sin(2*a+t+phase)+.08*Math.sin(3*a-t*1.4+phase*2));
+  const x=Math.cos(a)*r*(squash+.15*Math.sin(t*.7+phase)), y=Math.sin(a)*r;
+  i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.closePath()}
+let clock=0,last=0;
+function draw(now){const w=cv.width,h=cv.height,R=h*.34;
+ clock+=Math.min(now-last,50)*($('#run').disabled?.0035:.0008);last=now;
+ cx.globalCompositeOperation='source-over';cx.filter='none';cx.fillStyle='#020407';cx.fillRect(0,0,w,h);
+ cx.save();cx.translate(w/2,h/2);cx.globalCompositeOperation='lighter';
+ const halo=cx.createRadialGradient(0,0,R*.2,0,0,R*2);halo.addColorStop(0,'rgba(62,240,190,.30)');halo.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=halo;cx.fillRect(-w/2,-h/2,w,h);
+ [['62,240,207',0,.95],['120,255,160',1.7,.8],['110,150,255',3.1,1.05],['255,180,235',4.4,.7]].forEach(([c,p,s],i)=>{
+  cx.save();cx.rotate(Math.sin(clock*.5+p)*.5);
+  ring(clock,R,p,s);cx.filter='blur(14px)';cx.fillStyle=`rgba(${c},.14)`;cx.fill();cx.lineWidth=18;cx.strokeStyle=`rgba(${c},.55)`;cx.stroke();
+  cx.filter='blur(3px)';cx.lineWidth=4;cx.strokeStyle=`rgba(${c},.9)`;cx.stroke();cx.restore()});
+ cx.restore();cx.filter='none';cx.globalCompositeOperation='source-over';
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+/* voice: ElevenLabs clips from voice/ if present, otherwise the browser's built-in voice */
+const LINES={start:'Exam started. Testing for post-drain dispersal.',end:'Pens down. Results are in.',
+ v1:'Sample result. Twenty two percent of drained value caught. Hold the release.',
+ v2:'Sample result. Eighty four percent caught. Five tests still failing. Hold the release.',
+ rules:'Sample result. Fourteen percent caught. Hold the release.'};
+let muted=false, queue=Promise.resolve(), turn=0, audio=null;
+function say(key){const mine=turn;queue=queue.then(()=>new Promise(done=>{
+ if(muted||mine!==turn)return done();
+ const tts=()=>{const u=new SpeechSynthesisUtterance(LINES[key]);u.lang='en-GB';u.onend=u.onerror=done;speechSynthesis.speak(u)};
+ audio=new Audio(`voice/${key}.mp3`);audio.onended=done;audio.onpause=done;
+ audio.play().catch(()=>mine===turn&&!muted?tts():done())}))}
+function hush(){turn++;speechSynthesis.cancel();audio&&audio.pause();queue=Promise.resolve()}
+const result=()=>{if(Math.abs(th-0.5)<0.001)say(model)};
+const mute=el('<button id="mute">🔊 Voice on</button>');ctl.append(mute);
+mute.onclick=()=>{muted=!muted;if(muted)hush();mute.textContent=muted?'🔇 Voice off':'🔊 Voice on'};
+const runExam=$('#run').onclick;
+$('#run').onclick=()=>{hush();say('start');runExam();
+ const w=setInterval(()=>{if(!$('#run').disabled){clearInterval(w);say('end');result()}},200)};
+$$('[data-m]').forEach(b=>b.addEventListener('click',()=>{if(!$('#run').disabled){hush();result()}}));
+
+/* improvement analysis: local Ollama model if reachable, otherwise written rules */
+const FIX=[
+ [['T02','T05'],'Catches arrive after the money has left','Score on the first incoming transfer. Add burst features from the sender side: receivers per second and share of balance sent. Do not wait for receiver history.','Re-run T02, T03, T05'],
+ [['T06'],'Slow dispersal is missed','Add long-window features (1 h, 6 h) for the sender: cumulative outflow and new receivers. Add slow-drip scenarios to training.','Re-run T06'],
+ [['T07','T08','T09','T10','T11','T12','T13','T14','T15'],'Weak on some split sizes or shapes','Add training scenarios with the failing wallet counts, hop depth or amount shape. Add funder-cluster and multi-hop features.','Re-run the failing shape tests'],
+ [['T16','T17','T18','T19'],'Result depends on wallet history or KYC','Reduce reliance on age and KYC status. Add fresh, aged and verified receivers to training.','Re-run T16 to T19'],
+ [['T21','T22'],'Weak when amounts are hidden','Train a separate private-mode model without amount features, using timing, fan-out degree and shared funder.','Re-run T21, T22'],
+ [['T23','T24','T25','T26','T27','T28'],'Honest users are flagged','Add these honest patterns to training as hard negatives. For owner migration, add signals such as a single destination and no cash-out burst.','Re-run T23 to T28'],
+ [['T01','T03','T04','T20','T29'],'Core detection or routing has regressed','Check the training mix. Keep routing scenarios when adding post-drain data.','Re-run T01 and T29']];
+const ai=el(`<section id="ai"><h2>Improvement analysis</h2><p><button id="an">Analyse results</button> <span class="mono dim" id="src"></span></p><div id="out" class="dim">Analyses the passed and failed tests of the selected model.</div></section>`);
+tests.after(ai);
+const results=()=>rows.map(r=>({id:r.id_,test:r.cells[1].textContent,why:r.cells[2].textContent,result:r.cells[3].textContent,pass:r.cells[4].textContent==='PASS'}));
+function rulesReport(){const all=results(), failed=all.filter(t=>!t.pass), ok=all.filter(t=>t.pass), box=el('<div></div>');
+ const near=ok.filter(t=>{const i=+t.id.slice(1),x=parseFloat(t.result);return(i<=22||i===29)?x<.83:i<=28?x>.025:false});
+ const add=(h,body)=>{const d=el('<div style="margin:12px 0"><b></b><div class="dim" style="white-space:pre-line"></div></div>');d.firstChild.textContent=h;d.lastChild.textContent=body;box.append(d)};
+ add(`${ok.length} passed, ${failed.length} failed (${M[model].name}, threshold ${th.toFixed(2)})`,'Sample results, not from a trained model.');
+ FIX.map(([ids,title,change,check])=>({hit:failed.filter(t=>ids.includes(t.id)),title,change,check})).filter(f=>f.hit.length).sort((a,b)=>b.hit.length-a.hit.length)
+  .forEach((f,i)=>add(`${i+1}. ${f.title}`,`Evidence: ${f.hit.map(t=>`${t.id} ${t.test} (${t.result})`).join('; ')}\nChange: ${f.change}\nVerify: ${f.check}`));
+ if(near.length)add('Passing, but close to the limit',near.map(t=>`${t.id} ${t.test} (${t.result})`).join('; '));
+ return box}
+$('#an').onclick=async()=>{const out=$('#out'),src=$('#src'),btn=$('#an');btn.disabled=true;src.textContent='analysing…';
+ try{const tags=await(await fetch('http://localhost:11434/api/tags',{signal:AbortSignal.timeout(1500)})).json(), name=tags.models[0].name;
+  src.textContent=`asking local model ${name}…`;
+  const prompt=`You review a Solana fraud detector for post-drain dispersal (XGBoost wallet classifier). Test results:\n${results().map(t=>`${t.id} | ${t.test} | ${t.result} | ${t.pass?'PASS':'FAIL'}`).join('\n')}\nFraud tests need at least 0.80 value caught; honest tests need at most 0.03 false alarms. Give developers: top 3 fixes with test IDs as evidence, a concrete feature or training data change, and how to verify; then risks among passing tests. Be short. Use only these results.`;
+  const res=await fetch('http://localhost:11434/api/generate',{method:'POST',body:JSON.stringify({model:name,prompt,stream:false}),signal:AbortSignal.timeout(90000)});
+  if(!res.ok)throw 0; const text=(await res.json()).response; out.innerHTML='<div style="white-space:pre-wrap"></div>';out.firstChild.textContent=text;src.textContent=`AI analysis, local model ${name}`}
+ catch(e){out.replaceChildren(rulesReport());src.textContent='Rule-based analysis, no AI model connected'}
+ out.classList.remove('dim');btn.disabled=false};
+const baseRender=render;
+render=function(){baseRender();$('#out').textContent='Results changed. Press Analyse results.';$('#src').textContent=''};
+const guide=el(`<section id="guide"><h2>Analyse your model, step by step</h2><div class="scroll"><table><tr><th>Step</th><th>Do this</th><th>Look at</th><th>Good result</th><th>If not</th><th>Done</th><th></th></tr><tr><td class="mono">1</td><td>Check the verdict</td><td class="dim">Release gate</td><td>Every metric shows PASS</td><td class="dim">Continue to step 2 to find the cause</td><td><input type="checkbox" aria-label="Step 1 done"></td><td><button data-go="gate">Show</button></td></tr><tr><td class="mono">2</td><td>Compare with the last model</td><td class="dim">Coverage by pattern</td><td>Post-drain up, routing not down</td><td class="dim">Check the training mix</td><td><input type="checkbox" aria-label="Step 2 done"></td><td><button data-go="coverage">Show</button></td></tr><tr><td class="mono">3</td><td>Find the failing tests</td><td class="dim">Test cases, Failing filter</td><td>No failing rows</td><td class="dim">Note the test IDs and what they share</td><td><input type="checkbox" aria-label="Step 3 done"></td><td><button data-go="tests">Show</button></td></tr><tr><td class="mono">4</td><td>Check speed</td><td class="dim">Drain analytics, time to cash-out</td><td>Catches happen before cash-out</td><td class="dim">Add sender burst features</td><td><input type="checkbox" aria-label="Step 4 done"></td><td><button data-go="analytics">Show</button></td></tr><tr><td class="mono">5</td><td>Inspect missed wallets</td><td class="dim">Wallet flow and Missed wallets</td><td>No repeated reason</td><td class="dim">Use practice data to find the missing signal</td><td><input type="checkbox" aria-label="Step 5 done"></td><td><button data-go="flow">Show</button></td></tr><tr><td class="mono">6</td><td>Check the data</td><td class="dim">Datasets and columns</td><td>No excluded column in model input</td><td class="dim">Fix features, regenerate, retrain</td><td><input type="checkbox" aria-label="Step 6 done"></td><td><button data-go="data">Show</button></td></tr><tr><td class="mono">7</td><td>Plan the fix</td><td class="dim">Improvement analysis</td><td>Each fix has a test to re-run</td><td class="dim">Retrain, then run a fresh exam</td><td><input type="checkbox" aria-label="Step 7 done"></td><td><button data-go="ai">Show</button></td></tr></table></div></section>`);
+ctl.after(guide);
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go, t=$('#'+g)||$$('section').find(x=>$('h2',x)&&$('h2',x).textContent.startsWith('Coverage'));
+ if(g==='tests')$('[data-f="FAIL"]').click();
+ if(g==='ai')$('#an').click();
+ t.scrollIntoView({behavior:'smooth'});t.animate([{borderColor:'#3ef0cf'},{borderColor:'#1e242e'}],{duration:2500})});
+/* hover a connection: what happened, the numbers, and a suggestion */
+const tip=el('<div style="position:fixed;z-index:9;display:none;max-width:340px;pointer-events:none;background:#080d12f5;border:1px solid #3ef0cf66;border-radius:10px;padding:10px 12px;font:12px/1.6 ui-monospace,Menlo,monospace;white-space:pre-line"></div>');
+document.body.append(tip);
+const TOTAL=R.reduce((a,r)=>a+r[2],0);
+function explain(i,hop){const r=R[i], sofar=R.slice(0,i+1).reduce((a,x)=>a+x[2],0), miss=r[6];
+ const facts=hop===0
+  ?`TRANSFER ${i+1} of 78: victim to ${r[0]}\n${r[2].toFixed(2)} tokens at +${r[1]} s\nDrained so far: ${sofar.toFixed(2)} (${Math.round(sofar/TOTAL*100)}%)\nVictim receivers so far: ${i+1}\nReceiver KYC: ${r[5]}`
+  :`CASH-OUT: ${r[0]} to ${OUT[r[3]][1]}\n${r[4]} s after receiving ${r[2].toFixed(2)} tokens\nCash-out happens at +${(r[1]+r[4]).toFixed(2)} s\nWindow to act: ${r[4]} s`;
+ const tipText=r[4]<1?'Under 1 s to react: score the sender burst, do not wait for this wallet to move.'
+  :miss&&r[5]==='verified'?'Verified KYC may be lowering the score: reduce reliance on KYC.'
+  :i<5?'Very early transfer: little burst signal yet. Check how soon the sender can be flagged.'
+  :hop===0?`The sender has already paid ${i+1} wallets: add receivers per second as a feature.`
+  :r[4]<30?'Fast cash-out: score on receipt and hold or warn before the next transaction.'
+  :'Slower cash-out: there is time to alert and send for review.';
+ return `${facts}\nStatus: ${miss?'MISSED':'flagged'} (sample)\n\nSuggestion: ${tipText}`}
+$$('g.e',svg).forEach((g,i)=>$$('line',g).forEach((ln,hop)=>{
+ const hit=ln.cloneNode();hit.setAttribute('stroke','transparent');hit.setAttribute('stroke-opacity','1');hit.setAttribute('stroke-width','7');hit.style.cursor='crosshair';g.append(hit);
+ const base=ln.getAttribute('stroke-opacity');
+ hit.onmousemove=e=>{tip.textContent=explain(i,hop);tip.style.display='block';ln.setAttribute('stroke-opacity','1');ln.setAttribute('stroke-width','3');
+  tip.style.left=Math.min(e.clientX+14,innerWidth-360)+'px';tip.style.top=Math.max(8,Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8))+'px'};
+ hit.onmouseleave=()=>{tip.style.display='none';ln.setAttribute('stroke-opacity',base);ln.setAttribute('stroke-width','1')}}));
+$('h2',flow).textContent='Wallet flow, 78 receivers (hover a line)';
+
+/* auto mode: scripted walk through of an AI improvement loop */
+const auto=el('<button id="auto">⟳ Auto mode</button>'); ctl.append(auto);
+const loop=el(`<section id="loop" hidden><h2>Auto mode: how the AI iterates <span class="pill fail">SIMULATION, no model is retrained</span></h2>
+<div class="loop">${['1 Test','2 Diagnose','3 Propose fix','4 Retrain','5 Retest'].map(x=>`<div class="stage">${x}</div>`).join('')}</div>
+<pre id="log"></pre><div class="scroll"><table id="its"><tr><th>Iteration</th><th>Failing before</th><th>Change proposed</th><th class="n">Value caught</th><th class="n">False alarms</th><th class="n">Tests passing</th></tr></table></div></section>`);
+ctl.after(loop);
+const PLAN=[
+ {ids:['T02','T05'],why:'Cash-out happens before the receiver shows any behaviour',fix:'Add sender burst features: receivers per second, share of balance sent',vals:{T02:'0.82',T05:'0.90'},caught:87,fa:2.7},
+ {ids:['T06'],why:'Short windows cannot see a drain spread over hours',fix:'Add 1 h and 6 h outflow features, add slow-drip training scenarios',vals:{T06:'0.83'},caught:88,fa:2.8},
+ {ids:['T21','T22'],why:'Amount features are empty when amounts are hidden',fix:'Separate private-mode model using timing, degree and shared funder',vals:{T21:'0.82',T22:'0.81'},caught:90,fa:2.8},
+ {ids:['T26'],why:'Owner migration looks like a drain to the model',fix:'Add owner migration as a hard negative: one destination, no cash-out burst',vals:{T26:'0.024'},caught:90,fa:2.2}];
+const ORIG=rows.map(r=>r.base), ORIGM={...M.v2};
+let running=false;
+const board=el(`<div><p style="margin:14px 0 6px"><b id="round">Auto mode not started</b> <span class="pill fail">SIMULATION</span></p><div class="scroll"><table id="plan"></table></div></div>`);
+$('.scroll',guide).after(board);
+const gRows=$$('table tr',guide).slice(1,8);
+gRows.forEach(r=>r.cells[5].append(el('<span class="mono dim" style="display:block;max-width:190px"></span>')));
+function drawPlan(state,round){$('#plan').innerHTML='<tr><th>Plan item</th><th>Tests</th><th>Change</th><th>Status</th></tr>'+PLAN.map((it,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${it.ids.join(', ')}</td><td>${it.fix}</td><td><span class="pill ${state[i]==='Verified'?'pass':'fail'}">${state[i].toUpperCase()}</span></td></tr>`).join('')}
+drawPlan(PLAN.map(()=>'Queued'));
+function clearSteps(){gRows.forEach(r=>{$('input',r).checked=false;r.classList.remove('sel');$('span',r.cells[5]).textContent=''})}
+function checkStep(k,ok,note){const r=gRows[k];$('input',r).checked=true;const n=$('span',r.cells[5]);n.textContent=(ok?'✓ ':'✗ ')+note;n.className='mono '+(ok?'up':'bad')}
+const val=id=>rows.find(r=>r.id_===id).cells[3].textContent;
+function evaluate(next){const bad=rows.filter(r=>!r.ok).map(r=>r.id_), m=M.v2, slow=['T02','T05','T06'].filter(x=>bad.includes(x));
+ return[[!bad.length,bad.length?`${bad.length} tests failing`:'all gates pass'],
+  [m.caught>=22,`post-drain 22% to ${m.caught}%, routing ${val('T29')}`],
+  [!bad.length,bad.length?bad.join(', '):'none failing'],
+  [!slow.length,slow.length?`slow catches: ${slow.join(', ')}`:`T02 at ${val('T02')}`],
+  [!bad.length,bad.length?'repeated reason found':'no repeated reason'],
+  [true,'excluded columns not in input'],
+  [!next,next?`next: fix ${next.ids.join(', ')}`:'nothing left to fix']]}
+auto.onclick=async()=>{
+ if(running){running=false;return}
+ running=true;auto.textContent='■ Stop';loop.hidden=false;hush();
+ rows.forEach((r,i)=>r.base=ORIG[i]);Object.assign(M.v2,ORIGM);model='v2';th=0.5;$('#th').value=0.5;$('#thv').textContent='0.50';filter='all';render();
+ $$('#its tr').slice(1).forEach(r=>r.remove());const log=$('#log');log.textContent='';
+ const state=PLAN.map(()=>'Queued');drawPlan(state);clearSteps();
+ guide.scrollIntoView({behavior:'smooth'});
+ const stages=$$('.stage',loop);
+ const wait=async ms=>{await new Promise(r=>setTimeout(r,ms));if(!running)throw 0};
+ const stage=k=>stages.forEach((x,i)=>x.classList.toggle('now',i===k));
+ const say_=t=>{log.textContent+=t+'\n'};
+ const walk=async(label,next)=>{clearSteps();$('#round').textContent=label;const ev=evaluate(next);
+  for(let k=0;k<7;k++){gRows[k].classList.add('sel');await wait(420);checkStep(k,...ev[k]);gRows[k].classList.remove('sel')}};
+ try{for(let n=0;n<PLAN.length;n++){const it=PLAN[n], failing=rows.filter(r=>!r.ok).length;
+   stage(0);say_(`Iteration ${n+1}: ran 32 tests, ${failing} failing`);
+   stage(1);await walk(`Iteration ${n+1} of ${PLAN.length}: checking the 7 steps`,it);say_(`  Diagnose ${it.ids.join(', ')}: ${it.why}`);
+   stage(2);state[n]='Applying';drawPlan(state);say_(`  Propose: ${it.fix}`);await wait(900);
+   stage(3);$('#round').textContent=`Iteration ${n+1}: applying plan item ${n+1} (simulated retrain)`;say_('  Retrain (simulated)');await wait(900);
+   rows.forEach(r=>{if(it.vals[r.id_])r.base=it.vals[r.id_]});Object.assign(M.v2,{caught:it.caught,fa:it.fa});render();
+   stage(4);const passing=rows.filter(r=>r.ok).length;state[n]='Verified';drawPlan(state);say_(`  Retest: ${passing} of 32 passing`);
+   $('#its').append(el(`<table><tbody><tr><td class="mono">${n+1}</td><td class="mono">${it.ids.join(', ')}</td><td>${it.fix}</td><td class="n">${it.caught}%</td><td class="n">${it.fa}%</td><td class="n">${passing} / 32</td></tr></tbody></table>`).rows[0]);
+   await wait(700)}
+  stage(0);await walk('Final check',null);$('#round').textContent='Loop finished: 32 of 32 passing. Waiting for developer review.';
+  say_('Done. All gates pass in this simulation. A developer reviews the changes before release.')}
+ catch(e){say_('Stopped.');$('#round').textContent='Stopped'}
+ stage(-1);running=false;auto.textContent='⟳ Auto mode'};
+</script>
+<style>
+#flow{grid-column:span 12!important}#analytics{grid-column:span 12!important}
+#flow>svg{display:none}
+#net{position:relative;height:600px;margin:12px 0 4px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#0c1730,#060a13 70%);border:1px solid rgba(255,255,255,.07)}
+#net canvas{display:block}
+#net .lbl{position:absolute;transform:translate(-50%,0);text-align:center;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#E6EAF2;pointer-events:none;white-space:nowrap}
+#net .lbl small{display:block;letter-spacing:.02em;color:#94A3B8}
+#net .cam{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;background:rgba(14,20,36,.7);padding:8px;border-radius:14px;border:1px solid rgba(255,255,255,.07)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const box=document.createElement('div'); box.id='net'; info.before(box);
+const W=()=>box.clientWidth, H=600;
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,W()/H,.1,200);
+const gl=new THREE.WebGLRenderer({antialias:true,alpha:true}); gl.setPixelRatio(Math.min(devicePixelRatio,2)); gl.setSize(W(),H); box.append(gl.domElement);
+const ctl=new OrbitControls(cam,gl.domElement); ctl.enableZoom=false; ctl.enablePan=false; ctl.enableDamping=true;
+const VIEWS={Overview:[-3,4,25],Side:[0,0,25],Top:[0,25,.1]}; const view=n=>{cam.position.set(...VIEWS[n]);ctl.target.set(0,0,0)}; view('Overview');
+const grid=new THREE.GridHelper(60,50,0x1b2a4a,0x111a30); grid.position.y=-6.5; scene.add(grid);
+const mat=(c,o=1,wire=false)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,wireframe:wire,depthWrite:o>=1});
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const glow=(c,size,pos)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(size);sp.position.copy(pos);scene.add(sp);return sp};
+const hits=[], spin=[];
+function hub(pos,r){const core=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.55,1),mat(0xcbd5f5,.75));const cage=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),mat(0x818cf8,.8,true));core.position.copy(pos);cage.position.copy(pos);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.35,.015,8,60),mat(0x22d3ee,.55));ring.position.copy(pos);ring.rotation.x=1.2;scene.add(core,cage,ring);glow(0x818cf8,r*5,pos);spin.push(cage,ring);return core}
+const V=new THREE.Vector3(-10.5,0,0), victim=hub(V,1.1); victim.userData={node:'v'}; hits.push(victim);
+const CASH={swap:new THREE.Vector3(10.5,4.2,0),offramp:new THREE.Vector3(10.5,0,0),bridge:new THREE.Vector3(10.5,-4.2,0)};
+Object.values(CASH).forEach(p=>hub(p,.75));
+const flows=[], balls=[];
+R.forEach((r,i)=>{const a=i*2.39996, rad=5.4*Math.sqrt((i+.5)/R.length), P=new THREE.Vector3(Math.cos(a)*rad*.8,Math.sin(a)*rad,Math.sin(a*3)*1.2);
+ const miss=r[6], ball=new THREE.Mesh(new THREE.SphereGeometry(.18,18,18),mat(miss?0xfb7185:0x22d3ee));ball.position.copy(P);ball.userData={node:i};scene.add(ball);hits.push(ball);balls.push(ball);glow(miss?0xfb7185:0x22d3ee,.75,P);
+ if(miss){const o=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,32),mat(0xfb7185,.8));o.position.copy(P);o.rotation.x=1.1;scene.add(o);spin.push(o)}
+ [[V,P],[P,CASH[r[3]]]].forEach(([from,to],hop)=>{const mid=from.clone().add(to).multiplyScalar(.5);const out=hop===0?P:P;mid.y+=out.y*.35;mid.z+=out.z*.35;
+  const curve=new THREE.QuadraticBezierCurve3(from,mid,to), base=miss?.5:.26;
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),new THREE.LineBasicMaterial({color:miss?0xfb7185:0x22d3ee,transparent:true,opacity:base,blending:THREE.AdditiveBlending,depthWrite:false}));
+  line.userData={i,hop,base};scene.add(line);hits.push(line);
+  const dot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:miss?0xffc2cc:0xbdf6ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));dot.scale.setScalar(.34);scene.add(dot);
+  flows.push({curve,line,dot,i,hop,phase:(i*.137+hop*.5)%1})})});
+const labels=[[V,'VICTIM','78 receivers'],[new THREE.Vector3(0,6.2,0),'78 RECEIVING WALLETS',''],[CASH.swap,'SWAP',''],[CASH.offramp,'OFF-RAMP',''],[CASH.bridge,'BRIDGE','']].map(([p,t,sub])=>{const d=document.createElement('div');d.className='lbl';d.innerHTML=`${t}<small>${sub}</small>`;box.append(d);return{p,d}});
+const bar=document.createElement('div');bar.className='cam';Object.keys(VIEWS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>view(n);bar.append(b)});box.append(bar);
+let replayAt=null; play.onclick=()=>replayAt=performance.now();
+const ray=new THREE.Raycaster(), m=new THREE.Vector2(); ray.params.Line.threshold=.12; let hot=null;
+const pick=e=>{const b=gl.domElement.getBoundingClientRect();m.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(m,cam);const h=ray.intersectObjects(hits,false);return(h.find(x=>x.object.userData.node!==undefined)||h[0])?.object};
+const nodeText=n=>{if(n==='v')return 'CSjH…Rem7\nvictim, 78 receivers, verified KYC';const r=R[n];return `${r[0]}${r[6]?'  MISSED (sample)':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}`};
+const cool=()=>{if(hot){hot.material.opacity=hot.userData.base;hot=null}tip.style.display='none'};
+gl.domElement.addEventListener('pointermove',e=>{cool();const o=pick(e);gl.domElement.style.cursor=o?'crosshair':'grab';if(!o)return;
+ if(o.userData.node!==undefined)tip.textContent=nodeText(o.userData.node);else{hot=o;o.material.opacity=1;tip.textContent=explain(o.userData.i,o.userData.hop)}
+ tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-360)+'px';tip.style.top=Math.max(8,e.clientY+14-(e.clientY+14+tip.offsetHeight>box.getBoundingClientRect().bottom?tip.offsetHeight+28:0))+'px'});
+gl.domElement.addEventListener('pointerleave',cool);
+gl.domElement.addEventListener('click',e=>{const o=pick(e);if(o&&o.userData.node!==undefined)info.textContent=nodeText(o.userData.node)});
+new ResizeObserver(()=>{cam.aspect=W()/H;cam.updateProjectionMatrix();gl.setSize(W(),H)}).observe(box);
+let visible=true;new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(box);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches, v=new THREE.Vector3();
+gl.setAnimationLoop(now=>{if(!visible)return;ctl.update();const el=replayAt===null?1e9:(now-replayAt)/120;if(el>60&&replayAt!==null)replayAt=null;
+ spin.forEach((o,k)=>{if(!still){o.rotation.y+=.004;o.rotation.z+=.002}});
+ flows.forEach(f=>{const on=replayAt===null||el>=R[f.i][1]+f.hop*Math.min(R[f.i][4],8);f.line.visible=on;f.dot.visible=on;if(f.hop===0)balls[f.i].visible=on;
+  f.curve.getPoint(still?.5:(now/2600+f.phase)%1,f.dot.position)});
+ labels.forEach(({p,d})=>{v.copy(p);if(d.textContent.length<12||p===V)v.y-=1.5;v.project(cam);d.style.left=(v.x+1)/2*W()+'px';d.style.top=(1-v.y)/2*H+'px'});
+ gl.render(scene,cam)});
+$('h2',flow).textContent='Wallet flow, 78 receivers (hover a line, drag to rotate)';
+</script>
+</body>
+</html>
