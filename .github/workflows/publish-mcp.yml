@@ -2,12 +2,17 @@
 #   1. npm: `redmule-mcp` (anyone can run `npx -y redmule-mcp`)
 #   2. the official MCP registry (registry.modelcontextprotocol.io) as io.github.Rylie-KIM/redmule
 # One-time setup: add repo secret NPM_TOKEN (an npm automation token). The registry step signs in
-# with GitHub OIDC, so it needs no secret. Run it from the Actions tab, or push a tag mcp-v<version>.
+# with GitHub OIDC, so it needs no secret. Runs on every push to main that touches the MCP (a version
+# that is already on npm is skipped, so bump "version" in server.json to release), from the Actions tab,
+# or on a tag mcp-v<version>.
 name: Publish MCP server
 on:
   workflow_dispatch:
   push:
     tags: ["mcp-v*"]
+    branches: [main]
+    paths: ["server.json", "packages/**", "scripts/pack-mcp.mjs", ".github/workflows/publish-mcp.yml"]
+concurrency: publish-mcp
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -22,13 +27,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: node scripts/pack-mcp.mjs
+      - name: Skip if this version is already on npm
+        id: check
+        run: |
+          V=$(node -p "require('./packages/mcp-server/npm/package.json').version")
+          if npm view "redmule-mcp@$V" version >/dev/null 2>&1; then
+            echo "redmule-mcp@$V is already on npm; bump version in server.json to publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to npm
+        if: steps.check.outputs.publish == 'true'
         working-directory: packages/mcp-server/npm
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Publish to the MCP registry
+        if: steps.check.outputs.publish == 'true'
         run: |
+          sleep 30  # let npm serve the new version before the registry checks it
           curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
