@@ -24,11 +24,12 @@ writeFileSync(
       mcpName: server.name,
       type: "module",
       bin: { "redmule-mcp": "index.js" },
-      files: ["index.js", "README.md"],
+      files: ["index.js", "README.md", "LICENSE"],
       engines: { node: ">=20" },
       keywords: ["mcp", "model-context-protocol", "solana", "fraud-detection", "aml", "security"],
       repository: { type: "git", url: "git+https://github.com/Rylie-KIM/red-ledger-app.git" },
       homepage: server.websiteUrl,
+      license: "MIT",
     },
     null,
     2,
@@ -49,4 +50,5 @@ Then ask your agent: "Connect our fraud detector to RedMule and run the exam." I
 Docs: ${server.websiteUrl} · Source: ${server.repository.url}
 `,
 );
+copyFileSync(join(root, "LICENSE"), join(out, "LICENSE"));
 console.log(`Packed redmule-mcp@${server.version} into ${out}`);
