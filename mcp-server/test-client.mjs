@@ -20,9 +20,9 @@ const tools = await client.listTools();
 console.log("listTools:", tools.tools.map((t) => t.name).join(", "));
 
 const calls = [
+  ["run_exam", { demo_seed: 42 }],
   ["get_insights", {}],
   ["generate_training_data", { n_scenarios: 10 }],
-  ["run_exam", {}],
 ];
 for (const [name, args] of calls) {
   const t0 = Date.now();
@@ -30,6 +30,10 @@ for (const [name, args] of calls) {
   const text = res.content?.[0]?.text ?? "";
   console.log(`\n=== ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s) isError=${!!res.isError}`);
   console.log(text.length > 3000 ? text.slice(0, 3000) + "\n...[truncated]" : text);
+  if (process.env.MCP_DUMP_DIR) {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(path.join(process.env.MCP_DUMP_DIR, `${name}.json`), text);
+  }
   if (res.isError) failed = true;
   else {
     try { JSON.parse(text); } catch { console.log("!! not valid JSON"); failed = true; }

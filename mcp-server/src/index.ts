@@ -112,16 +112,24 @@ server.registerTool(
   "run_exam",
   {
     description:
-      "Train and evaluate detector models A and B on the fraud-ring exam (takes 1-3 minutes) and return a compact score summary. Use to measure detector performance after changing data or settings.",
+      "Train and evaluate detector models A and B on the fraud-ring exam (takes 1-3 minutes) and return a compact score summary. Use to measure detector performance after changing data or settings. By default each run uses fresh secret exam seeds; set demo_seed only for reproducible demos.",
     inputSchema: {
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
+      demo_seed: z
+        .number()
+        .int()
+        .optional()
+        .describe("Fixed exam seed for reproducible demos; omit to use fresh secret exam seeds"),
     },
   },
-  async ({ private_mode }) => {
+  async ({ private_mode, demo_seed }) => {
     try {
-      await runRinger(private_mode === false ? ["--public"] : []);
+      const args = private_mode === false ? ["--public"] : [];
+      if (demo_seed !== undefined) args.push("--demo-seed", String(demo_seed));
+      await runRinger(args);
       const results = await readResults();
       const summary: Json = { private_mode: results.private_mode ?? private_mode };
+      if (results.demo_seed !== undefined) summary.demo_seed = results.demo_seed;
       if (results.n_exams !== undefined) summary.n_exams = results.n_exams;
       summary.models = mapModels(results, SUMMARY_KEYS);
       return ok(summary);
