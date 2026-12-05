@@ -6,15 +6,12 @@ Three things, each done once from a browser. No laptop terminal needed.
 
 All three steps read from `main`. Merge https://github.com/Rylie-KIM/red-ledger-app/pull/2 (green **Merge** button at the bottom; mark it ready for review first if GitHub asks).
 
-## 1. Website → Cloudflare Pages (~3 min)
+## 1. Website → Cloudflare (done)
 
-1. Open https://dash.cloudflare.com and go to **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Authorise GitHub and pick **Rylie-KIM/red-ledger-app**.
-3. Project name: `redmule`. Production branch: `main`. Framework preset: **None**. Build command: leave it empty.
-   Build output directory: `website`.
-4. Click **Save and Deploy**. The site goes live at https://redmule.pages.dev and redeploys on every push to `main`.
-
-(If `redmule` is taken, Cloudflare picks another name. Update `websiteUrl` in `server.json` to match.)
+Live at https://redmule.euanb08.workers.dev. It's a Cloudflare Worker connected to this repo that serves `demo-ui/`
+(the landing page, plus `/llms.txt` and `/.well-known/mcp.json` so agents can find the MCP). It redeploys on every
+push to `main`. To use your own domain instead, open the Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**,
+then update `websiteUrl` in `server.json`.
 
 ## 2. Exam server → Render (~5 min, free)
 
@@ -25,7 +22,9 @@ All three steps read from `main`. Merge https://github.com/Rylie-KIM/red-ledger-
 
 Testers point the MCP at it:
 
-    claude mcp add redmule -e REDMULE_EXAM_URL=<url> -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp
+    claude mcp add redmule -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp
+
+(`redmule-mcp` uses https://redmule-exam.onrender.com by default; set `REDMULE_EXAM_URL` to point elsewhere.)
 
 ## 3. MCP → npm + MCP registry (~5 min)
 

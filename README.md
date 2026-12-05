@@ -249,7 +249,7 @@ A real captured session is in [`demo-ui/mcp_session.json`](demo-ui/mcp_session.j
 The setup above grades RedMule's own Model A/B. The `packages/` workspace grades **a team's own detector**, whatever it is. It runs the hidden exam on a remote server and hands back training suited to how that detector works. Install it from npm (once published):
 
 ```bash
-claude mcp add redmule -e REDMULE_EXAM_URL=<exam server url> -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp
+claude mcp add redmule -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp   # exam server: https://redmule-exam.onrender.com
 ```
 
 **The team's coding agent does the integration.** RedMule gives the agent a precise contract and lets it write the glue:
@@ -283,7 +283,7 @@ pnpm exam-server              # TS exam server on :8787 (the Python one above us
 pnpm build                    # bundles packages/mcp-server/dist/index.js
 ```
 
-**Going live:** see [DEPLOY.md](DEPLOY.md). It covers the website on Cloudflare Pages, the exam server on Render ([one-click deploy](https://render.com/deploy?repo=https://github.com/Rylie-KIM/red-ledger-app)) and `redmule-mcp` on npm plus the MCP registry (`io.github.Rylie-KIM/redmule`). `mcp-server/` (top level) and `redmule-mcp` both register as `redmule`, so add only one.
+**Going live:** see [DEPLOY.md](DEPLOY.md). Live site: https://redmule.euanb08.workers.dev. The guide covers the website on Cloudflare, the exam server on Render ([one-click deploy](https://render.com/deploy?repo=https://github.com/Rylie-KIM/red-ledger-app)) and `redmule-mcp` on npm plus the MCP registry (`io.github.Rylie-KIM/redmule`). `mcp-server/` (top level) and `redmule-mcp` both register as `redmule`, so add only one.
 
 
 ## API endpoints

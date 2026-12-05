@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Rylie-KIM/redmule",
+  "title": "RedMule",
+  "description": "Hidden fraud exam for Solana and crypto fraud detectors: finds the fraud types your detector misses and generates training data for them.",
+  "version": "0.1.0",
+  "repository": { "url": "https://github.com/Rylie-KIM/red-ledger-app", "source": "github" },
+  "websiteUrl": "https://redmule.euanb08.workers.dev",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "redmule-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "REDMULE_EXAM_URL", "description": "Exam server base URL", "isRequired": false, "format": "string" },
+        { "name": "REDMULE_API_KEY", "description": "Your team's RedMule API key", "isRequired": false, "isSecret": true, "format": "string" }
+      ]
+    }
+  ]
+}

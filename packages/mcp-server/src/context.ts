@@ -21,7 +21,7 @@ export function contextFromEnv(env: NodeJS.ProcessEnv = process.env): ToolContex
   return {
     cwd,
     stateDir: resolve(env.REDMULE_STATE_DIR ?? join(cwd, ".redmule")),
-    examUrl: env.REDMULE_EXAM_URL ?? "http://localhost:8787",
+    examUrl: env.REDMULE_EXAM_URL ?? "https://redmule-exam.onrender.com",
     apiKey: env.REDMULE_API_KEY ?? "dev-key-change-me",
     repoRoot: resolve(env.REDMULE_REPO_ROOT ?? cwd),
     scale: Number(env.REDMULE_SCALE ?? 0.25),
