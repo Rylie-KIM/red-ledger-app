@@ -1,0 +1,26 @@
+# secrets: never in the image
+.env
+.env.*
+!.env.example
+wallets.json
+*.keypair.json
+# local state / heavy dirs
+data/
+models/
+node_modules/
+**/node_modules/
+.venv/
+.git/
+.pytest_cache/
+**/__pycache__/
+*.db
+*.bak
+alfrd-solana-kit/
+website/
+mcp-server/
+docs/
+tests/
+backend/**/tests/
+demo-ui/*.pre-*.html
+demo-ui/index.backup.html
+demo-ui/index.v2.html

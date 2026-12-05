@@ -1,0 +1,35 @@
+# Demo values only (same defaults as .env.example). Never mount .env or wallets.json.
+x-env: &env
+  EXAM_DEMO_KEY: ${EXAM_DEMO_KEY:-rm_demo_keane_payments}
+  EXAM_API_KEYS: ${EXAM_API_KEYS:-rm_demo_keane_payments}
+  WORKSPACE_API_KEY: ${WORKSPACE_API_KEY:-ws_demo_keane_payments}
+  EXAM_RATE_LIMIT_PER_HOUR: ${EXAM_RATE_LIMIT_PER_HOUR:-5}
+
+services:
+  exam:
+    build: .
+    command: ["uvicorn", "backend.exam_server.app:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment: *env
+    ports: ["${EXAM_PORT:-8001}:8001"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8001/health"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    command: ["uvicorn", "backend.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *env
+      EXAM_SERVER_URL: http://exam:8001
+    ports: ["${API_PORT:-8000}:8000"]
+    volumes:
+      - redmule-data:/app/data
+      - redmule-models:/app/models
+    depends_on:
+      exam:
+        condition: service_healthy
+
+volumes:
+  redmule-data:
+  redmule-models:

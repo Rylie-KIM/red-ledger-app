@@ -22,3 +22,8 @@ alfrd-solana-kit/
 models/
 *.db
 .pytest_cache/
+
+# demo-ui scratch copies / backups
+demo-ui/*.pre-*.html
+demo-ui/index.backup.html
+demo-ui/index.v2.html

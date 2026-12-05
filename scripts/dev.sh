@@ -13,7 +13,7 @@ if [ "${FRESH:-0}" = "1" ]; then   # fresh, empty workspace (new data/models dir
   TS=$(date +%H%M%S); export REDMULE_DATA_DIR="data/fresh-$TS" REDMULE_MODELS_DIR="models/fresh-$TS"
   echo "Fresh workspace: $REDMULE_DATA_DIR"
 fi
-export EXAM_RATE_LIMIT_PER_HOUR="${DEV_EXAM_RATE_LIMIT_PER_HOUR:-30}"   # demo setting; product default is 3
+export EXAM_RATE_LIMIT_PER_HOUR="${DEV_EXAM_RATE_LIMIT_PER_HOUR:-30}"   # dev/demo setting; product default is 5 (DEV_EXAM_RATE_LIMIT_PER_HOUR overrides)
 "$PY" -m uvicorn backend.exam_server.app:app --host 127.0.0.1 --port 8001 --log-level warning & EXAM_PID=$!
 "$PY" -m uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 --log-level warning & API_PID=$!
 trap 'kill $EXAM_PID $API_PID 2>/dev/null' EXIT INT TERM
