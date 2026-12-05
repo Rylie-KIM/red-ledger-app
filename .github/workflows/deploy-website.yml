@@ -1,0 +1,27 @@
+# Deploys website/ to Cloudflare Pages (project "redmule" → https://redmule.pages.dev).
+# One-time setup: add repo secrets CLOUDFLARE_API_TOKEN (permission: Cloudflare Pages Edit)
+# and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions.
+name: Deploy website
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "server.json", ".github/workflows/deploy-website.yml"]
+  workflow_dispatch:
+concurrency: deploy-website
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Keep the MCP manifest on the site in sync
+        run: mkdir -p website/.well-known && cp server.json website/.well-known/mcp.json
+      - name: Create the Pages project if it doesn't exist
+        run: npx -y wrangler@4 pages project create redmule --production-branch=main || true
+      - name: Deploy
+        run: npx -y wrangler@4 pages deploy website --project-name=redmule --branch=main

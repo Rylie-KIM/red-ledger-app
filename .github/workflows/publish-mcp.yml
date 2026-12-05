@@ -1,0 +1,34 @@
+# Publishes the MCP server so others can find and install it:
+#   1. npm: `redmule-mcp` (anyone can run `npx -y redmule-mcp`)
+#   2. the official MCP registry (registry.modelcontextprotocol.io) as io.github.Rylie-KIM/redmule
+# One-time setup: add repo secret NPM_TOKEN (an npm automation token). The registry step signs in
+# with GitHub OIDC, so it needs no secret. Run it from the Actions tab, or push a tag mcp-v<version>.
+name: Publish MCP server
+on:
+  workflow_dispatch:
+  push:
+    tags: ["mcp-v*"]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm, registry-url: "https://registry.npmjs.org" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: node scripts/pack-mcp.mjs
+      - name: Publish to npm
+        working-directory: packages/mcp-server/npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish to the MCP registry
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

@@ -312,6 +312,14 @@ pnpm build                                  # bundles packages/mcp-server/dist/i
 claude mcp add redmule -e REDMULE_EXAM_URL=http://localhost:8787 -e REDMULE_API_KEY=dev-key-change-me -- node packages/mcp-server/dist/index.js
 ```
 
+**Install for anyone (once published):** `claude mcp add redmule -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp`. The website (`website/`, deployed to Cloudflare Pages at https://redmule.pages.dev) links to it and serves `/.well-known/mcp.json` and `/llms.txt` so agents can find it. Publishing is automated:
+
+| Workflow | What it does | One-time setup (repo Settings → Secrets → Actions) |
+| --- | --- | --- |
+| `deploy-website.yml` | Deploys `website/` to Cloudflare Pages on every push to `main` | `CLOUDFLARE_API_TOKEN` (Pages: Edit), `CLOUDFLARE_ACCOUNT_ID` |
+| `publish-mcp.yml` | Publishes `redmule-mcp` to npm and lists it in the official MCP registry | `NPM_TOKEN` (registry sign-in uses GitHub OIDC) |
+| `ci.yml` | Typecheck, tests and build on every PR | none |
+
 `mcp-server/` (top level) is the original 3-tool server around `ringer.py`; `packages/mcp-server` includes that demo as `run_model_demo`. Register only one of them as `redmule`.
 
 ## What is mocked / not built yet
