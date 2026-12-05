@@ -1,0 +1,20 @@
+# RedMule
+
+> Hidden fraud exam for Solana and crypto fraud detectors. Finds the fraud types your detector misses, then generates training data for exactly those gaps.
+
+RedMule is an MCP server. Install it in Claude Code, Cursor or any MCP client:
+
+    claude mcp add redmule -e REDMULE_API_KEY=<key> -- npx -y redmule-mcp
+
+Cursor (.cursor/mcp.json): { "mcpServers": { "redmule": { "command": "npx", "args": ["-y", "redmule-mcp"] } } }
+
+## How an agent uses it
+
+1. connect_detector: get the detector contract, adapter templates and a sample bundle.
+2. Write an adapter: `<cmd> --in <dir> --out <file>` reading RedMule's canonical files and writing [{"wallet","score"}].
+3. validate_harness: check the adapter and declare the detection method (ml_tabular, ml_graph, rules, hybrid, external_vendor).
+4. exam: hidden streaming exam; returns a coverage map, plain-language findings, a training plan and next_actions.
+5. Follow next_actions: retrain on the targeted data (ML), apply rule candidates (rules), or send the report to the vendor.
+
+- Source: https://github.com/Rylie-KIM/red-ledger-app
+- MCP manifest: /.well-known/mcp.json
