@@ -371,26 +371,6 @@ function draw(now){const w=cv.width,h=cv.height,R=h*.34;
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 
-/* voice: ElevenLabs clips from voice/ if present, otherwise the browser's built-in voice */
-const LINES={start:'Exam started. Testing for post-drain dispersal.',end:'Pens down. Results are in.',
- v1:'Sample result. Twenty two percent of drained value caught. Hold the release.',
- v2:'Sample result. Eighty four percent caught. Five tests still failing. Hold the release.',
- rules:'Sample result. Fourteen percent caught. Hold the release.'};
-let muted=false, queue=Promise.resolve(), turn=0, audio=null;
-function say(key){const mine=turn;queue=queue.then(()=>new Promise(done=>{
- if(muted||mine!==turn)return done();
- const tts=()=>{const u=new SpeechSynthesisUtterance(LINES[key]);u.lang='en-GB';u.onend=u.onerror=done;speechSynthesis.speak(u)};
- audio=new Audio(`voice/${key}.mp3`);audio.onended=done;audio.onpause=done;
- audio.play().catch(()=>mine===turn&&!muted?tts():done())}))}
-function hush(){turn++;speechSynthesis.cancel();audio&&audio.pause();queue=Promise.resolve()}
-const result=()=>{if(Math.abs(th-0.5)<0.001)say(model)};
-const mute=el('<button id="mute">🔊 Voice on</button>');ctl.append(mute);
-mute.onclick=()=>{muted=!muted;if(muted)hush();mute.textContent=muted?'🔇 Voice off':'🔊 Voice on'};
-const runExam=$('#run').onclick;
-$('#run').onclick=()=>{hush();say('start');runExam();
- const w=setInterval(()=>{if(!$('#run').disabled){clearInterval(w);say('end');result()}},200)};
-$$('[data-m]').forEach(b=>b.addEventListener('click',()=>{if(!$('#run').disabled){hush();result()}}));
-
 /* improvement analysis: local Ollama model if reachable, otherwise written rules */
 const FIX=[
  [['T02','T05'],'Catches arrive after the money has left','Score on the first incoming transfer. Add burst features from the sender side: receivers per second and share of balance sent. Do not wait for receiver history.','Re-run T02, T03, T05'],
@@ -515,7 +495,7 @@ $('#run').addEventListener('click',()=>{const w=setInterval(()=>{if(!$('#run').d
 drawRuns();
 auto.onclick=async()=>{
  if(running){running=false;return}
- running=true;auto.textContent='■ Stop';loop.hidden=false;hush();
+ running=true;auto.textContent='■ Stop';loop.hidden=false;
  rows.forEach((r,i)=>r.base=ORIG[i]);Object.assign(M.v2,ORIGM);model='v2';th=0.5;$('#th').value=0.5;$('#thv').textContent='0.50';filter='all';render();
  $$('#its tr').slice(1).forEach(r=>r.remove());const log=$('#log');log.textContent='';
  const state=PLAN.map(()=>'Queued');drawPlan(state);clearSteps();hist.replaceChildren();
@@ -618,6 +598,46 @@ window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R
  live.textContent=`${title}: ${R.length-k} flagged · ${k} missed (was ${before}) · value caught ${caught}% (simulated)`;
  replayAt=performance.now()};
 </script>
+<style>
+  #real { grid-column:span 12; }
+  #real .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:14px 0; }
+  #real .card2 { border:1px solid var(--line); border-radius:14px; padding:12px 14px; } #real .card2 b { display:block; font-size:28px; } #real .card2 span { color:#8B93A7; font-size:12px; }
+  #real .card2:last-child { border-color:rgba(251,113,133,.5); grid-column:span 2; } #real .card2:last-child b { color:#FB7185; }
+  #real .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; }
+  #real .meter { height:8px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; min-width:90px; } #real .meter i { display:block; height:100%; background:#22D3EE; }
+</style>
+<script>
+(() => {
+  const sec = document.createElement('section'); sec.id = 'real';
+  sec.innerHTML = '<h2>Hidden exam results: fan-out / peel chain (saved run)</h2><p id="realPick"></p><div id="realBody" class="dim">Loading results.json…</div>';
+  document.getElementById('loop').after(sec);
+  const pct = (x) => (x * 100).toFixed(1) + '%';
+  const meter = (x) => `<div class="meter"><i style="width:${Math.max(0, Math.min(100, x * 100))}%"></i></div>`;
+  const tbl = (head, rows) => `<div class="scroll"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const load = async () => { for (const u of ['../results.json', 'results.json']) { try { const r = await fetch(u, { cache:'no-store' }); if (r.ok) return await r.json(); } catch (e) {} } return null; };
+  load().then((res) => {
+    const body = sec.querySelector('#realBody');
+    if (!res?.models) { body.textContent = 'results.json was not found, so there are no results to show.'; return; }
+    body.classList.remove('dim');
+    const draw = (key) => {
+      const m = res.models[key], c = m.confusion;
+      [...sec.querySelectorAll('#realPick button')].forEach((b) => b.classList.toggle('on', b.dataset.k === key));
+      body.innerHTML = `<p class="dim">${esc(m.name)} · mean of ${m.n_exams} fresh hidden exams</p>
+        <div class="cards">${[['RedMule Score', m.exam], ['Practice score', m.practice], ['Precision', pct(m.precision)], ['Recall', pct(m.recall)], ['F1', m.f1.toFixed(3)], ['Escape rate', pct(m.escape_rate)], ['False alarms', pct(m.false_alarm_rate)], ['Fraud value escaped', '$' + Math.round(m.escaped_value).toLocaleString('en-US')]]
+          .map(([t, v]) => `<div class="card2"><span>${t}</span><b>${v}</b></div>`).join('')}</div>
+        <div class="cols">
+          <div><h3>Coverage by pattern</h3>${tbl(['Pattern', 'Wallets', 'Caught', ''], m.coverage.map((r) => [esc(r.pattern.replace(/_/g, ' ')), r.wallets.toLocaleString(), pct(r.caught), meter(r.caught)]))}</div>
+          <div><h3>Confusion matrix (wallets)</h3>${tbl(['', 'Flagged', 'Not flagged'], [['Fraud', c.tp.toLocaleString(), c.fn.toLocaleString()], ['Honest', c.fp.toLocaleString(), c.tn.toLocaleString()]])}</div>
+          <div><h3>What the model relies on</h3>${tbl(['Feature', 'Weight', ''], m.feature_importance.slice(0, 5).map((f) => [esc(f.feature), pct(f.weight), meter(f.weight)]))}</div>
+          <div><h3>What to fix next</h3>${m.hints.length ? '<ul>' + m.hints.map((h) => `<li>${esc(h)}</li>`).join('') + '</ul>' : '<p class="dim">No hints for this model.</p>'}</div>
+        </div>`;
+    };
+    Object.keys(res.models).forEach((k) => { const b = document.createElement('button'); b.textContent = 'Model ' + k; b.dataset.k = k; b.onclick = () => draw(k); sec.querySelector('#realPick').append(b, ' '); });
+    draw(res.models.B ? 'B' : Object.keys(res.models)[0]);
+  });
+})();
+</script>
 <style>.tabhide{display:none!important}#wbTabs{grid-column:span 12;display:flex;flex-wrap:wrap;gap:8px}</style>
 <script>
 (() => {
@@ -625,7 +645,7 @@ window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R
   const find = (t) => [...main.querySelectorAll(':scope > section')].find((x) => x.querySelector('h2')?.textContent.startsWith(t));
   const byId = (i) => document.getElementById(i);
   const TABS = {
-    'Analyse': [byId('flow'), byId('loop'), byId('guide'), byId('analytics'), find('Missed wallets'), find('Transfers'), main.querySelector('.big').closest('section'), byId('gate'), byId('coverage') || find('Coverage'), find('Caught vs escaped')],
+    'Analyse': [byId('flow'), byId('loop'), byId('guide'), byId('analytics'), find('Missed wallets'), find('Transfers'), byId('real')],
     'Tests': [byId('tests'), byId('ai')],
     'Run history': [byId('history'), find('Run history\u0000') || find('Detector under test')],
     'Data': [byId('data')]
@@ -640,7 +660,8 @@ window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R
   };
   Object.keys(TABS).forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => show(n); bar.append(b); });
   main.querySelector(':scope > .ctl').after(bar);
-  bar.after(byId('flow'), byId('loop'));
+  bar.after(byId('flow'), byId('loop'), byId('real'));
+  [main.querySelector('.big').closest('section'), byId('gate'), byId('coverage') || find('Coverage'), find('Caught vs escaped')].forEach((x) => x && (x.style.display = 'none'));
   const tabOf = (node) => Object.keys(TABS).find((n) => TABS[n].includes(node));
   byId('auto').addEventListener('click', () => show('Analyse'), true);
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
