@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -9,10 +9,58 @@ import { z } from "zod";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PYTHON = process.env.REDMULE_PYTHON || "python3";
 const RESULTS_PATH = path.join(REPO_ROOT, "results.json");
+const API_URL = (process.env.REDMULE_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const API_KEY = process.env.REDMULE_API_KEY || "ws_demo_keane_payments";
+const EXAM_URL = (process.env.EXAM_SERVER_URL || "http://localhost:8001").replace(/\/+$/, "");
+const EXAM_KEY = process.env.EXAM_DEMO_KEY || "rm_demo_keane_payments";
 const TIMEOUT_MS = 300_000;
+const API_TIMEOUT_MS = 180_000;
 const MAX_BUFFER = 10 * 1024 * 1024;
+const MAX_SCAN_BYTES = 2 * 1024 * 1024;
 
 type Json = Record<string, unknown>;
+type Mode = "api" | "local-fallback";
+
+class Unreachable extends Error {}
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: unknown,
+    where: string,
+  ) {
+    super(`${where} returned HTTP ${status}: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
+  }
+}
+
+async function httpJson(base: string, key: string, method: "GET" | "POST", route: string, body?: unknown): Promise<unknown> {
+  const url = `${base}${route}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { "X-API-Key": key, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const cause = err instanceof Error ? ((err.cause as Error | undefined)?.message ?? err.message) : String(err);
+    throw new Unreachable(`${method} ${url} unreachable: ${cause}`);
+  }
+  const text = await res.text();
+  let data: unknown = text;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    /* keep raw text */
+  }
+  if (!res.ok) {
+    const detail = data && typeof data === "object" && "detail" in (data as Json) ? (data as Json).detail : data;
+    throw new HttpError(res.status, detail, `${method} ${route}`);
+  }
+  return data;
+}
+
+const api = (method: "GET" | "POST", route: string, body?: unknown) => httpJson(API_URL, API_KEY, method, route, body);
 
 function runRinger(args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -32,13 +80,31 @@ function runRinger(args: string[]): Promise<string> {
   });
 }
 
-function ok(obj: unknown) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }] };
+function ok(mode: Mode, obj: unknown) {
+  const payload = obj && typeof obj === "object" && !Array.isArray(obj) ? { mode, ...(obj as Json) } : { mode, result: obj };
+  return { content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }] };
 }
 
 function fail(err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   return { isError: true, content: [{ type: "text" as const, text: message }] };
+}
+
+async function withFallback(apiFn: () => Promise<unknown>, localFn?: () => Promise<unknown>) {
+  try {
+    return ok("api", await apiFn());
+  } catch (err) {
+    if (err instanceof Unreachable) {
+      if (!localFn) return fail(`${err.message}. The RedMule API (${API_URL}) is required for this tool and has no local fallback.`);
+      try {
+        const local = (await localFn()) as Json;
+        return ok("local-fallback", { api_error: err.message, ...local });
+      } catch (localErr) {
+        return fail(`${err.message}; local fallback also failed: ${localErr instanceof Error ? localErr.message : String(localErr)}`);
+      }
+    }
+    return fail(err);
+  }
 }
 
 async function readResults(): Promise<Json> {
@@ -57,7 +123,7 @@ function pick(src: Json, keys: string[]): Json {
   return out;
 }
 
-const SUMMARY_KEYS = [
+const LOCAL_SUMMARY_KEYS = [
   "name",
   "practice",
   "exam",
@@ -70,7 +136,19 @@ const SUMMARY_KEYS = [
   "hints",
   "coverage",
 ];
-const INSIGHT_KEYS = ["hints", "coverage", "top_features"];
+const LOCAL_INSIGHT_KEYS = ["hints", "coverage", "top_features"];
+const EXAM_SUMMARY_KEYS = [
+  "run_id",
+  "model_name",
+  "redmule_score",
+  "practice",
+  "overfit_gap",
+  "escape_rate",
+  "false_alarm_rate",
+  "coverage",
+  "hints",
+  "attempts_left",
+];
 
 function mapModels(results: Json, keys: string[]): Json {
   const models = (results.models ?? {}) as Record<string, Json>;
@@ -79,81 +157,196 @@ function mapModels(results: Json, keys: string[]): Json {
   return out;
 }
 
-const server = new McpServer({ name: "redmule", version: "1.0.0" });
+const FORBIDDEN_NAMES = new Set(["wallets.json", ".env"]);
+
+async function resolveRepoFile(p: string): Promise<string> {
+  const abs = path.resolve(REPO_ROOT, p);
+  const base = path.basename(abs);
+  if (FORBIDDEN_NAMES.has(base) || base.startsWith(".env") || base.endsWith(".keypair.json")) {
+    throw new Error(`refusing to read secret file: ${p}`);
+  }
+  const lexical = path.relative(REPO_ROOT, abs);
+  if (lexical.startsWith("..") || path.isAbsolute(lexical)) throw new Error(`refusing path outside repository: ${p}`);
+  const real = await realpath(abs).catch(() => {
+    throw new Error(`file not found: ${p}`);
+  });
+  const root = await realpath(REPO_ROOT);
+  const rel = path.relative(root, real);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) throw new Error(`refusing path outside repository: ${p}`);
+  const realBase = path.basename(real);
+  if (FORBIDDEN_NAMES.has(realBase) || realBase.startsWith(".env") || realBase.endsWith(".keypair.json")) {
+    throw new Error(`refusing to read secret file: ${p}`);
+  }
+  return real;
+}
+
+const server = new McpServer({ name: "redmule", version: "2.0.0" });
 
 server.registerTool(
   "generate_training_data",
   {
     description:
-      "Generate a synthetic fraud-ring training dataset (CSV under data/) via ringer.py. Use when you need fresh labelled training data before training or comparing detectors.",
+      "Generate a labelled synthetic fraud-ring training dataset in the workspace. Use before train_model, optionally targeting weak patterns with focus_from_exam (a run_id) or explicit pattern weights.",
     inputSchema: {
       n_scenarios: z.number().int().min(2).max(2000).default(120).describe("Number of scenarios to simulate"),
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
       randomised: z.boolean().default(true).describe("Randomise fraud patterns; false = fixed patterns"),
+      patterns: z
+        .record(z.string(), z.number().min(0))
+        .optional()
+        .describe('Pattern weights, e.g. {"fan_out_fan_in": 0.3, "peel_chain": 0.7}'),
+      focus_from_exam: z.number().int().optional().describe("run_id of an exam whose weak coverage should drive pattern weights"),
     },
   },
-  async ({ n_scenarios, private_mode, randomised }) => {
-    try {
-      const args = ["--generate", "--n-scenarios", String(n_scenarios)];
-      if (private_mode === false) args.push("--public");
-      if (randomised === false) args.push("--unrandomised");
-      const stdout = await runRinger(args);
-      const lines = stdout.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
-      const last = lines[lines.length - 1];
-      if (!last) throw new Error("ringer.py produced no output");
-      return ok(JSON.parse(last));
-    } catch (err) {
-      return fail(err);
-    }
+  async ({ n_scenarios, private_mode, randomised, patterns, focus_from_exam }) =>
+    withFallback(
+      () => {
+        const body: Json = { n_scenarios, private_mode, randomised };
+        if (patterns) body.patterns = patterns;
+        if (focus_from_exam !== undefined) body.focus_from_exam = focus_from_exam;
+        return api("POST", "/api/train/generate", body);
+      },
+      async () => {
+        const args = ["--generate", "--n-scenarios", String(n_scenarios)];
+        if (private_mode === false) args.push("--public");
+        if (randomised === false) args.push("--unrandomised");
+        const stdout = await runRinger(args);
+        const lines = stdout.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
+        const last = lines[lines.length - 1];
+        if (!last) throw new Error("ringer.py produced no output");
+        const out = JSON.parse(last) as Json;
+        if (patterns || focus_from_exam !== undefined) {
+          out.note = "patterns/focus_from_exam are ignored in local-fallback mode (ringer.py uses default pattern mix)";
+        }
+        return out;
+      },
+    ),
+);
+
+server.registerTool(
+  "train_model",
+  {
+    description:
+      "Train and save a named detector model in the workspace from generated datasets, optionally extending a base model's training data. Use after generate_training_data and before run_exam.",
+    inputSchema: {
+      model_name: z.string().min(1).describe("Name to save the model under"),
+      base_model: z.string().optional().describe("Existing model whose training files are included"),
+      train_files: z.array(z.string()).optional().describe("Training CSV paths; default = latest generated dataset"),
+      private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
+    },
   },
+  async ({ model_name, base_model, train_files, private_mode }) =>
+    withFallback(() => {
+      const body: Json = { model_name, private_mode };
+      if (base_model) body.base_model = base_model;
+      if (train_files) body.train_files = train_files;
+      return api("POST", "/api/models/train", body);
+    }),
 );
 
 server.registerTool(
   "run_exam",
   {
     description:
-      "Train and evaluate detector models A and B on the fraud-ring exam (takes 1-3 minutes) and return a compact score summary. Use to measure detector performance after changing data or settings. By default each run uses fresh secret exam seeds; set demo_seed only for reproducible demos.",
+      "Score a saved model on a fresh secret exam from the exam server and return a summary (score, overfit gap, coverage, hints). Use to measure a detector after training; exams are rate limited.",
     inputSchema: {
+      model_name: z.string().default("B-randomised").describe("Saved model to examine"),
       private_mode: z.boolean().default(true).describe("Hide amounts (private mode); false = public"),
       demo_seed: z
         .number()
         .int()
         .optional()
-        .describe("Fixed exam seed for reproducible demos; omit to use fresh secret exam seeds"),
+        .describe("Local-fallback only: fixed seed for reproducible demos; ignored by the API exam server"),
     },
   },
-  async ({ private_mode, demo_seed }) => {
-    try {
-      const args = private_mode === false ? ["--public"] : [];
-      if (demo_seed !== undefined) args.push("--demo-seed", String(demo_seed));
-      await runRinger(args);
-      const results = await readResults();
-      const summary: Json = { private_mode: results.private_mode ?? private_mode };
-      if (results.demo_seed !== undefined) summary.demo_seed = results.demo_seed;
-      if (results.n_exams !== undefined) summary.n_exams = results.n_exams;
-      summary.models = mapModels(results, SUMMARY_KEYS);
-      return ok(summary);
-    } catch (err) {
-      return fail(err);
-    }
-  },
+  async ({ model_name, private_mode, demo_seed }) =>
+    withFallback(
+      async () => {
+        const report = (await api("POST", "/api/exam/run", { model_name, private_mode })) as Json;
+        const out = pick(report, EXAM_SUMMARY_KEYS);
+        if (demo_seed !== undefined) out.note = "demo_seed ignored: the API exam server always uses fresh secret seeds";
+        return out;
+      },
+      async () => {
+        const args = private_mode === false ? ["--public"] : [];
+        if (demo_seed !== undefined) args.push("--demo-seed", String(demo_seed));
+        await runRinger(args);
+        const results = await readResults();
+        const summary: Json = {
+          note: `local fallback trains and examines ringer.py models A and B; model_name "${model_name}" is not used`,
+          private_mode: results.private_mode ?? private_mode,
+        };
+        if (results.demo_seed !== undefined) summary.demo_seed = results.demo_seed;
+        if (results.n_exams !== undefined) summary.n_exams = results.n_exams;
+        summary.models = mapModels(results, LOCAL_SUMMARY_KEYS);
+        return summary;
+      },
+    ),
 );
 
 server.registerTool(
   "get_insights",
   {
     description:
-      "Return the hints, coverage and top features for models A and B from the latest exam results. Use to understand why detectors miss fraud without rerunning the exam.",
+      "Return hints, pattern coverage and suggested focus weights from the latest exam run. Use to understand why a detector misses fraud without rerunning an exam.",
     inputSchema: {},
   },
-  async () => {
+  async () =>
+    withFallback(
+      () => api("GET", "/api/insights/latest"),
+      async () => {
+        const results = await readResults();
+        return { source: "results.json", models: mapModels(results, LOCAL_INSIGHT_KEYS) };
+      },
+    ),
+);
+
+server.registerTool(
+  "list_runs",
+  {
+    description: "List previous exam runs with their scores and overfit gaps. Use to compare models or find a run_id for focus_from_exam.",
+    inputSchema: {},
+  },
+  async () => withFallback(async () => ({ runs: await api("GET", "/api/runs") })),
+);
+
+server.registerTool(
+  "scan_detector",
+  {
+    description:
+      "Scan detector source files for leakage or cheating (hard-coded wallet ids, labels, seeds, magic thresholds) using the exam server. Use before submitting a detector; paths are relative to the repository root.",
+    inputSchema: {
+      paths: z.array(z.string().min(1)).min(1).max(50).describe("File paths relative to the repository root"),
+    },
+  },
+  async ({ paths }) => {
     try {
-      const results = await readResults();
-      return ok({ models: mapModels(results, INSIGHT_KEYS) });
+      const files: { path: string; content: string }[] = [];
+      for (const p of paths) {
+        const real = await resolveRepoFile(p);
+        const content = await readFile(real, "utf8");
+        if (content.length > MAX_SCAN_BYTES) throw new Error(`file too large to scan: ${p}`);
+        files.push({ path: path.relative(REPO_ROOT, real), content });
+      }
+      const res = await httpJson(EXAM_URL, EXAM_KEY, "POST", "/scan", { files });
+      return ok("api", { scanned: files.map((f) => f.path), ...(res as Json) });
     } catch (err) {
+      if (err instanceof Unreachable) return fail(`${err.message}. scan_detector needs the exam server (${EXAM_URL}); no local fallback.`);
       return fail(err);
     }
   },
+);
+
+server.registerTool(
+  "map_schema",
+  {
+    description:
+      "Save a mapping from your team's column names to RedMule training fields so generated datasets are also exported in your schema. Use once before generating data for your own pipeline.",
+    inputSchema: {
+      mapping: z.record(z.string(), z.string()).describe('{"their_column": "redmule_field"}'),
+    },
+  },
+  async ({ mapping }) => withFallback(() => api("POST", "/api/schema/map", { mapping })),
 );
 
 await server.connect(new StdioServerTransport());
