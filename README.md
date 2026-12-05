@@ -17,7 +17,7 @@ Track: **Solana — Money That Moves**
 - **Wallet features**: degree, tx counts, wallet age, hop gap, shared funder count, same-second cohort, top-destination share and pass-through ratio (public mode only).
 - **Model A vs Model B** (XGBoost): A is trained on *unrandomised* data with a fixed-timing simulator quirk; B is trained on *randomised* data.
 - **Hidden exam**: drawn from a shifted, harder, randomised generator using a secret seed (`secrets.randbits`) that is fresh every run. Exam labels are never written to disk.
-- **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is still called the "Ringer Score".
+- **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is computed by `ringer_score()`.
 - **Developer metrics** in `results.json`: precision, recall, F1, accuracy, confusion matrix, precision-recall curve, full feature weights, and score histograms by true label.
 - **Insights**: rule-based hints on what to fix next.
 - **A real laundering pattern on Solana devnet** (`fanout.mjs`): 1 source → 12 temporary mule wallets → 1 collector. Model B then scores those wallets (`ringer.py --devnet`).
@@ -25,16 +25,18 @@ Track: **Solana — Money That Moves**
 
 ## Results
 
-These numbers come from the committed `results.json` (private mode on). The exam is regenerated with a new secret seed every run, so exam numbers change between runs.
+These numbers come from the committed `results.json` (private mode on). Each model sits **5 fresh hidden exams**, each generated from its own secret seed, and both models sit the same 5. The exam score is the **mean of those 5 exams**, with the min–max range alongside. Escape rate, false alarms and escaped value are also means over the 5 exams. Precision, recall, F1 and the confusion matrix come from the last exam run. A new run draws new seeds, so expect small differences between runs.
 
-| Model | Practice | Exam | Overfit gap | Escape rate | False alarms | Precision / Recall / F1 (exam) |
-| --- | --- | --- | --- | --- | --- | --- |
-| A: unrandomised training | 100.0 | **0.0** | 100.0 pts | 100% | 0.02% | 0.00 / 0.00 / 0.00 |
-| B: randomised training | 99.8 | **57.5** | 42.4 pts | 42.4% | 0.28% | 1.00 / 0.91 / 0.95 |
+| Model | Practice | Exam (mean of 5) | Exam range | Overfit gap | Escape rate | False alarms | Precision / Recall / F1 (last exam) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A: unrandomised training | 100.0 | **0.0** | 0.0–0.0 | 100.0 pts | 100% | 0.00% | 0.00 / 0.00 / 0.00 |
+| B: randomised training | 99.8 | **77.1** | 59.8–85.2 | 22.8 pts | 22.8% | 0.24% | 1.00 / 0.90 / 0.95 |
 
-- **Model A** looks perfect in practice but catches nothing on the hidden exam (TP 0, FN 4,332). 98.5% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud.
-- **Model B** holds up much better (TP 3,922, FP 12, FN 410). Its top features are `age_seconds` (0.58) and `shared_funder_count` (0.27). There's still a 42-point gap, so there's real work left.
-- Escaped value is in synthetic units: $3,589,116 for Model A and $1,520,799 for Model B.
+Per-exam scores for Model B: 80.5, 81.4, 85.2, 78.5 and 59.8.
+
+- **Model A** looks perfect in practice but catches nothing on any of the 5 hidden exams (last exam: TP 0, FN 4,208). 98% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud.
+- **Model B** generalises much better (last exam: TP 3,788, FP 10, FN 420). Its top features are `age_seconds` (0.58) and `shared_funder_count` (0.27). There's still a 22.8-point gap, and one exam fell to 59.8, so there's real work left.
+- Mean escaped value per exam is in synthetic units: $4,099,032 for Model A and $919,589 for Model B.
 
 ### Real Solana devnet run
 
@@ -57,7 +59,7 @@ pip install -r requirements.txt
 node setup.mjs                          # creates devnet test wallets in wallets.json (gitignored) and requests an airdrop
 node fanout.mjs                         # real devnet run: 1 -> 12 mules -> 1 collector, writes devnet_tx.csv
 python ringer.py --devnet devnet_tx.csv # Model B scores the devnet wallets, writes devnet_scores.csv
-python ringer.py                        # Model A vs B, practice vs hidden exam, writes results.json
+python ringer.py                        # Model A vs B, practice vs 5 fresh hidden exams, writes results.json
 python -m http.server 8000              # then open http://localhost:8000/demo-ui/
 ```
 

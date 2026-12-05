@@ -1,5 +1,5 @@
 """
-Ringer core: synthetic Solana-style fraud data, practice vs hidden exam, Ringer Score.
+RedMule core: synthetic Solana-style fraud data, practice vs hidden exam, RedMule Score.
 
 One attack:  fan-out / fan-in structuring (source -> N mule wallets -> 1 collector).
 Honest look-alikes: payroll (fan-out), exchange sweep (fan-in), peer-to-peer noise.
@@ -253,45 +253,79 @@ def score_devnet(path, feats, private):
 
 
 # ---------------------------------------------------------------- main
+N_EXAMS = 5
+
+
+def generate(n_scenarios, randomised, private):
+    """Write one labelled training set to data/ and print a one-line JSON summary (used by the MCP server)."""
+    n_fraud = max(1, n_scenarios // 2)
+    _, df = dataset(secrets.randbits(32), randomised=randomised, hard=False,
+                    n_fraud=n_fraud, n_honest=max(1, n_scenarios - n_fraud), private=private)
+    path = f"data/train_{'randomised' if randomised else 'unrandomised'}.csv"
+    df.to_csv(path)
+    print(json.dumps(dict(path=os.path.abspath(path), wallets=int(len(df)), scenarios=int(n_scenarios),
+                          fraud_share=round(float(df["is_fraud"].mean()), 4),
+                          private_mode=private, randomised=randomised)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--public", action="store_true", help="show amounts (default: private mode)")
     ap.add_argument("--devnet", help="score real devnet transfers from fanout.mjs (devnet_tx.csv)")
+    ap.add_argument("--generate", action="store_true", help="only write a training set to data/ and print JSON")
+    ap.add_argument("--n-scenarios", type=int, default=120)
+    ap.add_argument("--unrandomised", action="store_true", help="with --generate: fixed-timing simulator data")
     args = ap.parse_args()
     private = not args.public
     feats = [c for c in FEATURES_PUBLIC if not (private and c in PRIVATE_HIDDEN)]
     os.makedirs("data", exist_ok=True)
     if args.devnet:
         return score_devnet(args.devnet, feats, private)
+    if args.generate:
+        return generate(args.n_scenarios, not args.unrandomised, private)
 
-    print(f"Ringer  |  private mode {'ON (amounts hidden)' if private else 'OFF'}\n")
+    print(f"RedMule  |  private mode {'ON (amounts hidden)' if private else 'OFF'}\n")
     _, trainA = dataset(1, randomised=False, hard=False, n_fraud=40, n_honest=40, private=private)
     _, practice = dataset(2, randomised=False, hard=False, n_fraud=15, n_honest=15, private=private)
     _, trainB = dataset(3, randomised=True, hard=False, n_fraud=60, n_honest=60, private=private)
-    exam_seed = secrets.randbits(32)  # secret, fresh every run
-    exam_tx, exam = dataset(exam_seed, randomised=True, hard=True, n_fraud=20, n_honest=25, private=private)
     trainA.to_csv("data/train_unrandomised.csv"); trainB.to_csv("data/train_randomised.csv")
+    # K fresh hidden exams, each from its own secret seed; both models sit the same exams
+    exams = []
+    for _ in range(N_EXAMS):
+        exam_tx, exam = dataset(secrets.randbits(32), randomised=True, hard=True,
+                                n_fraud=20, n_honest=25, private=private)
+        exams.append(exam)
     exam_tx.to_csv("data/exam_transactions.csv", index=False)
     exam.drop(columns=["is_fraud", "role", "pattern", "scenario_id"]).to_csv("data/exam_features_no_labels.csv")
 
-    results = {"private_mode": private, "models": {}}
+    results = {"private_mode": private, "n_exams": N_EXAMS, "models": {}}
     for name, tr in [("A: trained on unrandomised data", trainA), ("B: trained on randomised data", trainB)]:
         model = train(tr, feats)
         p_score, *_ = ringer_score(practice, pd.Series(model.predict_proba(practice[feats])[:, 1], practice.index))
-        ex_scores = pd.Series(model.predict_proba(exam[feats])[:, 1], exam.index)
-        e_score, E, F, escaped = ringer_score(exam, ex_scores)
-        gap = max(0.0, p_score - e_score)
+        runs = []
+        for ex in exams:
+            ex_scores = pd.Series(model.predict_proba(ex[feats])[:, 1], ex.index)
+            runs.append(ringer_score(ex, ex_scores))
+        exam = exams[-1]  # dev metrics and hints come from the last exam run
+        scores_all = [r[0] for r in runs]
+        e_mean = float(np.mean(scores_all))
+        E = float(np.mean([r[1] for r in runs])); F = float(np.mean([r[2] for r in runs]))
+        escaped = float(np.mean([r[3] for r in runs]))
+        gap = max(0.0, p_score - e_mean)
         top = sorted(zip(feats, model.feature_importances_), key=lambda x: -x[1])[:3]
         print(f"Model {name}")
-        print(f"  Practice Ringer Score : {p_score:5.1f}")
-        print(f"  EXAM Ringer Score     : {e_score:5.1f}   (escape {E:.0%}, false alarms {F:.1%})")
-        print(f"  Overfit gap           : {gap:5.1f} points")
-        print(f"  Fraud value escaped   : ${escaped:,.0f}")
-        print(f"  Top features          : {', '.join(f'{f} ({w:.2f})' for f, w in top)}")
+        print(f"  Practice RedMule Score : {p_score:5.1f}")
+        print(f"  EXAM RedMule Score: {e_mean:.1f} (mean of {N_EXAMS} fresh exams, "
+              f"range {min(scores_all):.1f}–{max(scores_all):.1f})   (escape {E:.0%}, false alarms {F:.1%})")
+        print(f"  Overfit gap            : {gap:5.1f} points")
+        print(f"  Fraud value escaped    : ${escaped:,.0f} (mean per exam)")
+        print(f"  Top features           : {', '.join(f'{f} ({w:.2f})' for f, w in top)}")
         for h in hints(exam, ex_scores, private):
             print(f"  Hint: {h}")
         print()
-        results["models"][name[0]] = dict(name=name, practice=round(p_score, 1), exam=round(e_score, 1),
+        results["models"][name[0]] = dict(name=name, practice=round(p_score, 1), exam=round(e_mean, 1),
+                                          exam_min=round(min(scores_all), 1), exam_max=round(max(scores_all), 1),
+                                          exam_runs=[round(s, 1) for s in scores_all], n_exams=N_EXAMS,
                                           escape_rate=round(E, 3), false_alarm_rate=round(F, 4),
                                           overfit_gap=round(gap, 1), escaped_value=round(escaped, 2),
                                           top_features=[f for f, _ in top],
