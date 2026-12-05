@@ -4,7 +4,7 @@
 
 Track: **Solana — Money That Moves**
 
-> **TL;DR:** Solana fraud detectors have no labelled data to learn from, and Privacy Rings now hide transfer amounts. RedMule generates labelled synthetic laundering traffic (fan-out / fan-in, peel chains) and honest look-alike traffic, then grades a detector on hidden exams it has never seen. Each exam is freshly generated from a secret seed; the numbers below use `--demo-seed 42` so they can be reproduced. A model trained on unrandomised data scores 100.0 in practice and 2.1 on the hidden exams. A model trained on randomised data scores 92.4. We also ran a real 1 → 12 → 1 laundering pattern on Solana devnet, and the model flagged 14 of its 14 wallets. A minimal MCP server lets Claude Code or Cursor generate data, run the exam and read insights.
+> **TL;DR:** Solana fraud detectors have no labelled data to learn from, and Privacy Rings now hide transfer amounts. RedMule generates labelled synthetic laundering traffic (fan-out / fan-in, peel chains) and honest look-alike traffic, then grades a detector on hidden exams it has never seen. Each exam is freshly generated from a secret seed; the numbers below use `--demo-seed 42` so they can be reproduced. A model trained on unrandomised data scores 100.0 in practice and 2.1 on the hidden exams. A model trained on randomised data scores 92.4. We also ran a real 1 → 12 → 1 laundering pattern on Solana devnet, and the model flagged 14 of its 14 wallets. Behind the scenes, a separate **exam server** keeps the exam seeds and labels in memory only. A **workspace API** (SQLite) runs the loop: generate targeted data → retrain → re-examine. A live dashboard and a 7-tool **MCP server** drive that same loop. In one live run, a starter model went from **0% to 100% caught on peel chains** after one round of targeted data (RedMule Score 15.7 → 85.3).
 
 **Demo video:** TODO: add link
 
@@ -21,25 +21,26 @@ Numbers shown were produced with `python ringer.py --demo-seed 42` (private mode
 ## Architecture
 
 ```
-   Synthetic generator (ringer.py)                      Real Solana devnet (fanout.mjs)
-   fan-out/fan-in, peel chain, payroll,                 1 source -> 12 mules -> 1 collector
-   exchange sweep, p2p  (private mode)                  (test SOL, mainnet refused)
-              |                                                   |
-              v                                                   v
-   wallet features -> train XGBoost                      devnet_tx.csv -> wallet features
-   Model A (unrandomised) / Model B (randomised)                  |
-              |                                                   v
-              v                                          Model B scores -> devnet_scores.csv
-   Hidden exam: 5 exams, fresh secret seeds                       (flags per wallet)
-   (labels never written to disk)
-              |
-              v
-   RedMule Score + dev metrics + coverage map + hints -> results.json -> demo-ui/
-              ^
-              |
-   MCP server (mcp-server/): generate_training_data | run_exam | get_insights
-   used from Claude Code / Cursor
+ Developer workspace (your machine)                                   Hidden exam server (:8001)
+ ┌─────────────────────────────────────────────────────────┐          ┌──────────────────────────────┐
+ │ demo-ui/ (landing, dashboard)    Claude Code / Cursor     │          │ secret seed per exam (memory)│
+ │        │  X-API-Key                    │ MCP (7 tools)    │          │ labels never leave the server│
+ │        v                               v                  │  start   │ opaque wallet ids, shuffled  │
+ │  Workspace API (:8000, FastAPI + SQLite) <───────────────────────────>│ single-use, 10 min expiry    │
+ │   generate (focus_from_exam) -> data/train_*.csv           │  submit  │ 3 exams/hour/key (default)   │
+ │   train XGBoost -> models/*.json                           │ (scores) │ report: score, coverage,     │
+ │   run exam: predict locally, submit scores only            │          │ hints - aggregates only      │
+ │   runs, coverage, insights, schema mapping, devnet         │          │ /scan cheat scanner          │
+ │        ^                                                   │          └──────────────────────────────┘
+ │   redmule/ core: generator, features, scoring, insights    │
+ │   ringer.py CLI (Model A vs B, --demo-seed, --devnet)      │
+ │        ^                                                   │
+ │   devnet_tx.csv <- fanout.mjs (real Solana devnet,         │
+ │                    1 -> 12 mules -> 1, mainnet refused)    │
+ └─────────────────────────────────────────────────────────┘
 ```
+
+**The loop:** run hidden exam → coverage shows the weakest pattern → generate data weighted towards it (`focus_from_exam`) → retrain → run a fresh hidden exam.
 
 ## The problem
 
@@ -60,9 +61,26 @@ Numbers shown were produced with `python ringer.py --demo-seed 42` (private mode
 - **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is computed by `ringer_score()`.
 - **Developer metrics** in `results.json`: precision, recall, F1, accuracy, confusion matrix, precision-recall curve, full feature weights, and score histograms by true label.
 - **Insights**: rule-based hints on what to fix next.
-- **MCP server** (`mcp-server/`, TypeScript, stdio). Three tools: `generate_training_data`, `run_exam` (summary only, never labels or per-wallet exam results; optional `demo_seed`) and `get_insights`. Tested end to end with `node mcp-server/test-client.mjs`.
 - **A real laundering pattern on Solana devnet** (`fanout.mjs`): 1 source → 12 temporary mule wallets → 1 collector. Model B then scores those wallets (`ringer.py --devnet`).
-- **Demo UI** (`demo-ui/`): a single page that reads `results.json`, `devnet_tx.csv` and `devnet_scores.csv`.
+- **Demo UI** (`demo-ui/`): the landing page (3D graph of the real devnet run, plus Model A vs B) and a live **dashboard** (`dashboard.html`) for the run-exam → generate targeted data → retrain loop. Both use the API when it's running and fall back to the static files when it isn't.
+- **`redmule/` core package**: generator, features, scoring, insights, model save/load and devnet scoring. `ringer.py` is now a thin CLI over it, and its output is byte-identical to the pre-refactor version for `--demo-seed 42` and `--devnet`.
+- **Hidden exam server** (`backend/exam_server/`, FastAPI, port 8001):
+  - each exam gets a fresh `secrets` seed, and the labels stay in memory only
+  - wallets get random opaque ids (`ex_…`) and rows are shuffled, so the sequential synthetic ids can't leak labels
+  - exams are single-use, expire after 10 minutes, and each API key gets 3 per hour by default
+  - reports contain aggregates only, never per-wallet results
+  - a regex cheat scanner (`/scan`) is included
+- **Workspace API** (`backend/api/`, FastAPI + SQLite, port 8000):
+  - demo workspace "Keane Payments" with `X-API-Key` auth
+  - generates training data, including `focus_from_exam` weighting towards the weakest patterns (weight ∝ miss rate, 10% floor)
+  - trains and saves XGBoost models
+  - runs exams through the exam server: it predicts locally and submits only scores
+  - stores run history, coverage and insights
+  - company schema mapping (exports training CSVs with your column names)
+  - devnet scoring and a summary endpoint for the landing page
+  - serves `demo-ui/` and only three public data files; it never serves the repo root
+- **MCP server: 7 tools** calling the workspace API, with a local fallback to `ringer.py` when the API is down.
+- **Tests:** 36 pytest tests (core, exam server, API) and an MCP test client. `scripts/integration_test.py` runs the whole loop against the live servers.
 
 ## Results
 
@@ -90,6 +108,21 @@ Per-exam scores: Model A 4.2, 0.6, 1.3, 2.1 and 2.1. Model B 86.4, 95.0, 96.0, 8
   - Peel chains were in its training data, so its 100% catch rate there isn't evidence it would generalise to fraud types it hasn't seen.
 - Mean escaped value per exam is in synthetic units: $7,933,316 for Model A and $587,289 for Model B.
 
+### Live loop through the backend (integration test)
+
+These are real numbers from `scripts/integration_test.py` against `make dev`. Every exam is fresh and secret, so a re-run gives different numbers.
+
+| Run | Model | RedMule Score | `fan_out_fan_in` caught | `peel_chain` caught |
+| --- | --- | --- | --- | --- |
+| 3 | `starter-fanout-only` (trained without peel chains) | 15.7 | 95.5% | **0.0%** |
+| 4 | after one round of targeted data + retrain | **85.3** | 87.5% | **100.0%** |
+
+- **Targeted data:** the targeted set was weighted 0.91 peel chain / 0.09 fan-out, giving 54 peel-chain and 6 fan-out fraud scenarios.
+- **Retraining:** the retrain used the base model's data plus that set.
+- **Weakest pattern closed:** peel chains went from 0% to 100% caught.
+- **Strong pattern dipped:** fan-out/fan-in fell from 95.5% to 87.5% on this pair of exams. That's within the run-to-run spread we see, but it's not proof that nothing regressed.
+- **MCP session:** the same loop through the MCP tools (`demo-ui/mcp_session.json`) went 23.8 → 92.8, with peel chains 0% → 100%.
+
 ### Real Solana devnet run
 
 Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`). It flagged **14 of 14** at a score of 0.5 or higher: all 12 mules (1.00), the collector (0.99) and the source (0.99). Each mule moved 0.002 devnet SOL.
@@ -108,175 +141,111 @@ These are the transactions in `devnet_tx.csv` (1 fan-out with 12 transfers, then
 ## How to run
 
 ```bash
+make setup                 # .venv with pinned deps (uv, --exclude-newer), npm install, build the MCP server
+make dev                   # exam server :8001 + workspace API and demo UI :8000  (FRESH=1 make dev = empty workspace)
+#   landing:   http://localhost:8000/demo-ui/
+#   dashboard: http://localhost:8000/demo-ui/dashboard.html
+make test                  # pytest (core, exam server, API) + MCP test client (API mode needs `make dev` running)
+.venv/bin/python scripts/integration_test.py   # full loop against the live servers; prints real numbers
+```
+
+CLI only, no servers needed:
+
+```bash
 npm install
-pip install -r requirements.txt
+pip install -r requirements.txt         # or use .venv from `make setup`
 node setup.mjs                          # creates devnet test wallets in wallets.json (gitignored) and requests an airdrop
 node fanout.mjs                         # real devnet run: 1 -> 12 mules -> 1 collector, writes devnet_tx.csv
 python ringer.py --devnet devnet_tx.csv # Model B scores the devnet wallets, writes devnet_scores.csv
 python ringer.py                        # Model A vs B, practice vs 5 fresh hidden exams, writes results.json
 python ringer.py --demo-seed 42         # same, with reproducible exam seeds (the numbers in this README)
-python -m http.server 8000              # then open http://localhost:8000/demo-ui/
 ```
 
-Add `--public` to `ringer.py` to make amounts visible (private mode off).
+Add `--public` to `ringer.py` to make amounts visible (private mode off). Don't serve the repo root with `python -m http.server`: `wallets.json` lives there. `make dev` serves the UI safely.
+
+Config comes from `.env` (see `.env.example`; demo values only): `EXAM_SERVER_URL`, `EXAM_DEMO_KEY`, `WORKSPACE_API_KEY`, `EXAM_RATE_LIMIT_PER_HOUR`. `make dev` raises the rate limit to 30 exams per hour for the demo; the product default is 3.
+
+## API endpoints
+
+**Exam server** (port 8001; auth with an `X-API-Key` header or `api_key` in the body):
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/health` | Liveness check and number of exams held in memory |
+| POST | `/exam/start` | Fresh secret-seed exam. Returns transactions and wallet features with opaque ids. **No labels.** |
+| POST | `/exam/{id}/submit` | Takes `[{wallet, score}]` and returns an aggregate report (score, escape, false alarms, coverage, hints, metrics). Single use. |
+| POST | `/scan` | Cheat scanner over submitted detector source. Returns file and line for each finding. |
+
+**Workspace API** (port 8000; header `X-API-Key`; demo auth):
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/health` | API status, and whether the exam server is reachable |
+| POST | `/api/train/generate` | Training CSV; optional `patterns` or `focus_from_exam` (run id) |
+| GET | `/api/datasets` | Generated datasets |
+| POST | `/api/models/train` | Train XGBoost (optional `base_model` + new data). Returns practice score and feature weights. |
+| GET | `/api/models` | Saved models |
+| POST | `/api/exam/run` | Hidden exam via the exam server, predicting locally. Stores and returns the run. |
+| GET | `/api/runs`, `/api/runs/{id}` | Run history; one full report |
+| GET | `/api/coverage/latest`, `/api/insights/latest` | Latest coverage map; hints and focus weights |
+| POST/GET | `/api/schema/map` | Map your column names onto RedMule's training columns. Later generated sets are also exported with your names. |
+| GET | `/api/devnet/latest` | Parsed real devnet transfers, scores, flags and explorer links |
+| POST | `/api/devnet/score` | Re-score devnet transfers with a trained model. It doesn't send transactions; that stays a manual `fanout.mjs` step. |
+| GET | `/api/summary` | `results.json` (Model A vs B) plus the latest run, for the landing page |
+
+Example:
+
+```bash
+K="X-API-Key: ws_demo_keane_payments"
+curl -s -X POST localhost:8000/api/exam/run -H "$K" -H 'Content-Type: application/json' -d '{"model_name":"starter-fanout-only"}'
+curl -s localhost:8000/api/insights/latest -H "$K"
+curl -s -X POST localhost:8000/api/train/generate -H "$K" -H 'Content-Type: application/json' -d '{"focus_from_exam":1}'
+curl -s -X POST localhost:8000/api/models/train -H "$K" -H 'Content-Type: application/json' -d '{"model_name":"starter-v2","base_model":"starter-fanout-only"}'
+```
 
 ## Use from Claude Code
 
 ```bash
-npm run mcp:build                                   # installs and compiles mcp-server/
+make dev                                            # the MCP tools call the workspace API
+npm run mcp:build
 claude mcp add redmule -- node mcp-server/dist/index.js
-node mcp-server/test-client.mjs                     # optional: calls all 3 tools and checks they return valid JSON
+node mcp-server/test-client.mjs                     # runs every tool against the API; MCP_LOCAL=1 tests the offline fallback
 ```
 
-The server runs `python3 ringer.py` from the repo root. Set `REDMULE_PYTHON` to use a different Python.
+**Tools:** `generate_training_data`, `train_model`, `run_exam`, `get_insights`, `list_runs`, `scan_detector`, `map_schema`.
+- `run_exam` returns a summary only, never labels or per-wallet exam results.
+- If the API is unreachable, `generate_training_data`, `run_exam` and `get_insights` fall back to the local `ringer.py`, and each result says which mode was used.
+- **Environment:** `REDMULE_API_URL`, `REDMULE_API_KEY`, `EXAM_SERVER_URL`, `EXAM_DEMO_KEY`, and `REDMULE_PYTHON` for the fallback.
 
-### Example session
+**Example prompts in Claude Code:** "Run the RedMule hidden exam on starter-fanout-only" → "What's our weakest fraud pattern?" → "Generate training data focused on that exam and retrain as starter-v2" → "Run the exam again".
 
-Real output from `node mcp-server/test-client.mjs`. The absolute path is shortened, and nothing else is edited. `run_exam` with `demo_seed` is reproducible; without it, each call uses fresh secret exam seeds. `generate_training_data` uses a fresh random seed on every call, so its counts vary.
+**Example session:** `demo-ui/mcp_session.json` holds a real captured session. Local paths are shortened; nothing else is changed. Key numbers:
 
-**`run_exam {"demo_seed": 42}`**
-
-```json
-{
-  "private_mode": true,
-  "demo_seed": 42,
-  "n_exams": 5,
-  "models": {
-    "A": {
-      "name": "A: trained on unrandomised data",
-      "practice": 100,
-      "exam": 2.1,
-      "exam_min": 0.6,
-      "exam_max": 4.2,
-      "exam_runs": [4.2, 0.6, 1.3, 2.1, 2.1],
-      "overfit_gap": 97.9,
-      "escape_rate": 0.979,
-      "false_alarm_rate": 0,
-      "hints": [
-        "Weak on fan_out_fan_in (9% caught): generate targeted training data",
-        "Weak on peel_chain (0% caught): generate targeted training data",
-        "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
-        "Private mode: amount-based features are blind. Rely on network shape and timing."
-      ],
-      "coverage": [
-        {
-          "pattern": "fan_out_fan_in",
-          "wallets": 12225,
-          "caught": 0.093,
-          "escaped_value_share": 0.934
-        },
-        {
-          "pattern": "peel_chain",
-          "wallets": 720,
-          "caught": 0.001,
-          "escaped_value_share": 1
-        }
-      ]
-    },
-    "B": {
-      "name": "B: trained on randomised data",
-      "practice": 99.8,
-      "exam": 92.4,
-      "exam_min": 86.4,
-      "exam_max": 97.6,
-      "exam_runs": [86.4, 95, 96, 87.1, 97.6],
-      "overfit_gap": 7.4,
-      "escape_rate": 0.073,
-      "false_alarm_rate": 0.0031,
-      "hints": [
-        "Private mode: amount-based features are blind. Rely on network shape and timing."
-      ],
-      "coverage": [
-        {
-          "pattern": "fan_out_fan_in",
-          "wallets": 12225,
-          "caught": 0.896,
-          "escaped_value_share": 0.237
-        },
-        {
-          "pattern": "peel_chain",
-          "wallets": 720,
-          "caught": 1,
-          "escaped_value_share": 0
-        }
-      ]
-    }
-  }
-}
-```
-
-**`get_insights {}`**
-
-```json
-{
-  "models": {
-    "A": {
-      "hints": [
-        "Weak on fan_out_fan_in (9% caught): generate targeted training data",
-        "Weak on peel_chain (0% caught): generate targeted training data",
-        "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
-        "Private mode: amount-based features are blind. Rely on network shape and timing."
-      ],
-      "coverage": [
-        {
-          "pattern": "fan_out_fan_in",
-          "wallets": 12225,
-          "caught": 0.093,
-          "escaped_value_share": 0.934
-        },
-        {
-          "pattern": "peel_chain",
-          "wallets": 720,
-          "caught": 0.001,
-          "escaped_value_share": 1
-        }
-      ],
-      "top_features": ["age_seconds", "in_degree", "same_second_cohort"]
-    },
-    "B": {
-      "hints": [
-        "Private mode: amount-based features are blind. Rely on network shape and timing."
-      ],
-      "coverage": [
-        {
-          "pattern": "fan_out_fan_in",
-          "wallets": 12225,
-          "caught": 0.896,
-          "escaped_value_share": 0.237
-        },
-        {
-          "pattern": "peel_chain",
-          "wallets": 720,
-          "caught": 1,
-          "escaped_value_share": 0
-        }
-      ],
-      "top_features": ["median_hop_gap_s", "shared_funder_count", "tx_in_count"]
-    }
-  }
-}
-```
-
-**`generate_training_data {"n_scenarios": 10}`**
-
-```json
-{
-  "path": "data/train_randomised.csv",
-  "wallets": 1818,
-  "scenarios": 10,
-  "fraud_share": 0.3823,
-  "private_mode": true,
-  "randomised": true
-}
-```
-
+| Step | Tool call | Real result |
+| --- | --- | --- |
+| 1 | `run_exam {"model_name": "starter-fanout-only"}` | run 1: score 23.8, practice 99.9, gap 76.1, peel_chain caught 0% |
+| 2 | `get_insights {}` | "Weak on peel_chain (0% caught): generate targeted training data" |
+| 3 | `generate_training_data {"focus_from_exam": 1, "n_scenarios": 60}` | 5,889 wallets, weights peel_chain 0.91 / fan_out 0.09 |
+| 4 | `train_model {"model_name": "starter-mcp-v2", "base_model": "starter-fanout-only"}` | practice 99.8, 23,686 rows |
+| 5 | `run_exam {"model_name": "starter-mcp-v2"}` | run 2: score **92.8**, gap 7.0, peel_chain caught **100%** |
+| 6 | `scan_detector {"paths": ["ringer.py"]}` | flags `is_fraud`, `scenario_id`, `demo_seed` references with line numbers |
+| 7 | `map_schema {"mapping": {"sender_pubkey": "wallet"}}` | saved (an unknown target field returns 400 with the list of valid fields) |
 
 ## What is mocked / not built yet
 
-- **The exam runs locally** inside `ringer.py`. In production it would run on a remote server the agent can't read, and today's local version doesn't give that protection.
-- **Roadmap, not built:** remote exam server, cheat scanner, company schema mapping, extra fraud types beyond fan-out / fan-in and peel chain (new-sender, address poisoning, post-drain dispersal and others), Upbit replay, `focus_from_exam` targeted data generation, and a GitHub "RedMule Verified" check.
-- The generator builds transactions in memory (it doesn't run them on LiteSVM). Only the 12-mule demo pattern ran on-chain, on devnet.
-- The MCP server is minimal: it runs the local `ringer.py`, and its "hidden" exam is only hidden by convention because it runs on your own machine. It doesn't do schema mapping or cheat scanning, and `focus_from_exam` isn't implemented.
+- **The exam server runs on localhost in the demo.** It's a separate process holding seeds and labels in memory, but on one laptop it's only hidden from the workspace code, not from someone with shell access. In production it would be a remote host.
+- **The CLI path (`ringer.py`) still examines locally.** That's the offline / reproducible `--demo-seed` mode. The API path uses the exam server.
+- **Auth is demo auth:** one seeded workspace and static keys from `.env` / defaults. The browser uses the demo key. There are no user accounts.
+- **The cheat scanner is regex pattern-matching**, not an LLM review.
+- **Schema mapping covers the exported training CSV's columns** (wallet features and labels), not raw transaction ingestion from a company's format.
+- **Roadmap, not built:**
+  - time-to-detect / streaming exams (catches before cash-out)
+  - more fraud types (new-sender, address poisoning, post-drain dispersal and others)
+  - LiteSVM execution of the synthetic data
+  - the Upbit replay
+  - a GitHub "RedMule Verified" check
+  - a public leaderboard
+- The generator builds transactions in memory. Only the 12-mule demo pattern ran on-chain, on devnet.
 - `pay.mjs` / `guard.mjs` are a separate invoice-payment guard experiment. Its risk scorer is a keyword placeholder, not the trained model.
 
 ## Safety
@@ -288,15 +257,17 @@ Real output from `node mcp-server/test-client.mjs`. The absolute path is shorten
 
 ## Who did what
 
-- **Hein**: ML (generator, features, Model A/B, hidden exam, scoring, metrics) and the Solana devnet run
+- **Hein**: ML (generator, features, Model A/B, hidden exam, scoring, metrics), the Solana devnet run, product direction and integration
 - **TODO: [Teammate 2 name]**: TODO: role
 - **TODO: [Teammate 3 name]**: TODO: role
 
+**AI disclosure:** built with AI coding agents. **Devin** wrote the backend (the `redmule/` refactor, exam server, workspace API, MCP server, tests and scripts), handled git, and wrote this README, using parallel sub-agents. **Claude Code** built the demo UI design. A human directed every step and decided what to keep.
+
 ## What existed before 10:00
 
-Only the README spec, which is kept below under "Vision / roadmap". All code was written today.
+Only the README spec, which is kept below under "Vision / roadmap". All code, including the backend, was written today.
 
-Libraries used: [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk), [@solana/web3.js](https://github.com/solana-labs/solana-web3.js), [xgboost](https://xgboost.ai), [pandas](https://pandas.pydata.org), [numpy](https://numpy.org), [Three.js](https://threejs.org) (via 3d-force-graph) and [Chart.js](https://www.chartjs.org).
+Libraries used: [FastAPI](https://fastapi.tiangolo.com), [uvicorn](https://www.uvicorn.org), [pydantic](https://docs.pydantic.dev), [httpx](https://www.python-httpx.org), [pytest](https://pytest.org), SQLite (Python stdlib), [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk), [@solana/web3.js](https://github.com/solana-labs/solana-web3.js), [xgboost](https://xgboost.ai), [pandas](https://pandas.pydata.org), [numpy](https://numpy.org), [Three.js](https://threejs.org) (via 3d-force-graph) and [Chart.js](https://www.chartjs.org).
 
 ---
 
