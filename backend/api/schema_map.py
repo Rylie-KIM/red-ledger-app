@@ -46,7 +46,7 @@ def validate_mapping(mapping: dict[str, str]) -> list[str]:
 
 def save_mapping(mapping: dict[str, str]) -> None:
     map_path().write_text(json.dumps(mapping, indent=2))
-    db.execute("INSERT INTO schema (created_at, mapping) VALUES (?, ?)", (db.now_iso(), json.dumps(mapping)))
+    db.execute("INSERT INTO schema_maps (created_at, mapping) VALUES (?, ?)", (db.now_iso(), json.dumps(mapping)))
 
 
 def export_dataset(df: pd.DataFrame, path: Path, mapping: dict[str, str]) -> Path:

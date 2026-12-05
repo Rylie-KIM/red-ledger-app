@@ -27,6 +27,7 @@ BASELINES: list[tuple[str, dict[str, Any]]] = [
 
 class TrainRequest(BaseModel):
     model_name: str
+    dataset_ids: list[int] | None = None
     train_files: list[str] | None = None
     base_model: str | None = None
     private_mode: bool = True
@@ -55,10 +56,22 @@ def get_model_row(name: str) -> dict[str, Any] | None:
     return db.query_one("SELECT * FROM models WHERE model_name=?", (name,))
 
 
-def load_named_model(name: str | None = None):
+def get_model_by_id(model_id: int) -> dict[str, Any] | None:
+    return db.query_one("SELECT * FROM models WHERE model_id=?", (model_id,))
+
+
+def load_named_model(name: str | None = None, model_id: int | None = None):
     import redmule
 
-    row = get_model_row(name) if name else db.query_one("SELECT * FROM models ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    if model_id is not None:
+        row = get_model_by_id(model_id)
+        if row is None:
+            raise HTTPException(404, f"model_id {model_id} not found")
+        if name and row["model_name"] != name:
+            raise HTTPException(400, f"model_id {model_id} is {row['model_name']!r}, not {name!r}")
+    else:
+        row = get_model_row(name) if name else db.query_one(
+            "SELECT * FROM models ORDER BY created_at DESC, rowid DESC LIMIT 1")
     if row is None:
         raise HTTPException(404, f"model {name!r} not found" if name else "no trained model")
     model, feats, private, meta = redmule.load_model(row["path"])
@@ -82,24 +95,33 @@ def train_and_save(name: str, files: list[str], private: bool, base_model: str |
     missing = [f for f in feats if f not in df.columns]
     if missing:
         raise HTTPException(400, f"training files are missing feature columns: {missing}")
-    model = redmule.train(df, feats)
-    practice = redmule.practice_set(private)
-    practice_score = round(float(redmule.redmule_score(practice, redmule.predict(model, practice, feats))[0]), 1)
-    importance = feature_importance(model, feats)
+    if hasattr(redmule, "train_xgb"):
+        model, feats, practice_score, importance = redmule.train_xgb(df, private=private)
+        feats = list(feats)
+        practice_score = round(float(practice_score), 1)
+        importance = [dict(feature=str(i["feature"]), weight=round(float(i["weight"]), 4)) for i in importance]
+        importance.sort(key=lambda i: -i["weight"])
+    else:
+        model = redmule.train(df, feats)
+        practice = redmule.practice_set(private)
+        practice_score = round(float(redmule.redmule_score(practice, redmule.predict(model, practice, feats))[0]), 1)
+        importance = feature_importance(model, feats)
     created = db.now_iso()
     redmule.save_model(model, feats, private, str(path),
                        dict(model_name=name, train_files=files, rows=int(len(df)), practice_score=practice_score,
                             base_model=base_model, created_at=created))
     with db.connect() as conn:
+        model_id = db.next_model_id(conn)
         conn.execute("DELETE FROM models WHERE model_name=?", (name,))
         conn.execute(
-            """INSERT INTO models (model_name, created_at, path, practice_score, train_files, rows, private_mode,
-               feature_importance, base_model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (name, created, str(path), practice_score, db.dumps(files), int(len(df)), int(private),
+            """INSERT INTO models (model_name, model_id, created_at, path, practice_score, train_files, rows,
+               private_mode, feature_importance, base_model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (name, model_id, created, str(path), practice_score, db.dumps(files), int(len(df)), int(private),
              db.dumps(importance), base_model),
         )
-    return dict(model_name=name, train_files=files, rows=int(len(df)), practice_score=practice_score,
-                feature_importance=importance)
+    leak_hints = list(redmule.leaking_features(importance)) if hasattr(redmule, "leaking_features") else []
+    return dict(model_id=model_id, model_name=name, train_files=files, rows=int(len(df)), practice_score=practice_score,
+                feature_importance=importance, leak_hints=leak_hints)
 
 
 def seed_baselines() -> list[str]:
@@ -110,11 +132,12 @@ def seed_baselines() -> list[str]:
         row = get_model_row(name)
         if row and Path(row["path"]).exists():
             continue
-        _, df = redmule.dataset(cfg["seed"], cfg["randomised"], cfg["hard"], cfg["n_fraud"], cfg["n_honest"], True,
+        tx, df = redmule.dataset(cfg["seed"], cfg["randomised"], cfg["hard"], cfg["n_fraud"], cfg["n_honest"], True,
                                 patterns=cfg["patterns"])
         ds = record_dataset(df, scenarios=cfg["n_fraud"] + cfg["n_honest"], private=True,
                             randomised=cfg["randomised"], seed=cfg["seed"], weights=cfg["patterns"],
-                            focus_from_exam=None, source=f"baseline:{name}", write_export=False)
+                            focus_from_exam=None, source=f"baseline:{name}", write_export=False,
+                            rows=int(len(tx)))
         train_and_save(name, [ds["path"]], True, None)
         seeded.append(name)
     return seeded
@@ -131,7 +154,12 @@ def train_model(req: TrainRequest) -> dict[str, Any]:
         files += list(base["train_files"] or [])
     if req.train_files:
         files += [str(resolve_train_file(f)) for f in req.train_files]
-    else:
+    for ds_id in req.dataset_ids or []:
+        ds = db.query_one("SELECT path FROM datasets WHERE id=?", (ds_id,))
+        if ds is None or not ds["path"]:
+            raise HTTPException(404, f"dataset {ds_id} not found")
+        files.append(ds["path"])
+    if not req.train_files and not req.dataset_ids:
         latest = db.query_one(
             "SELECT path FROM datasets WHERE source='generate' AND path IS NOT NULL ORDER BY id DESC LIMIT 1")
         if latest is None:
@@ -146,6 +174,6 @@ def train_model(req: TrainRequest) -> dict[str, Any]:
 
 @router.get("/models")
 def list_models() -> list[dict[str, Any]]:
-    rows = db.query("SELECT model_name, created_at, practice_score, train_files, private_mode, rows, base_model "
+    rows = db.query("SELECT model_id, model_name, created_at, practice_score, train_files, private_mode, rows, base_model "
                     "FROM models ORDER BY created_at DESC, rowid DESC")
     return rows

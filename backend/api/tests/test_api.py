@@ -17,7 +17,7 @@ def test_auth_required(client):
 
 def test_health(client):
     body = client.get("/api/health").json()
-    assert body == {"ok": True, "exam_server": "up", "workspace": "Keane Payments"}
+    assert body == {"ok": True, "exam_server": "up", "workspace": "Keane Payments", "version": 2}
 
 
 def test_baselines_seeded(client):
@@ -93,6 +93,7 @@ def test_exam_server_errors(client, fake_exam, monkeypatch):
     try:
         r = client.post("/api/exam/run", headers=H, json={"model_name": "B-randomised"})
         assert r.status_code == 429 and "rate limit" in r.json()["detail"]
+        assert r.json()["retry_after"] == 1234 and r.headers["Retry-After"] == "1234"
     finally:
         fake_exam.rate_limited = False
 

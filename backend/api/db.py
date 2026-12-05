@@ -1,48 +1,26 @@
-"""Paths, config and SQLite storage for the workspace API."""
+"""SQLite storage for the workspace API (config lives in config.py)."""
 
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Iterator
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-WORKSPACE_NAME = "Keane Payments"
-DEFAULT_WORKSPACE_API_KEY = "ws_demo_keane_payments"
-DEFAULT_EXAM_DEMO_KEY = "rm_demo_keane_payments"
-DEFAULT_EXAM_SERVER_URL = "http://localhost:8001"
-
-
-def data_dir() -> Path:
-    p = Path(os.environ.get("REDMULE_DATA_DIR") or REPO_ROOT / "data").resolve()
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
-def models_dir() -> Path:
-    p = Path(os.environ.get("REDMULE_MODELS_DIR") or REPO_ROOT / "models").resolve()
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
-def db_path() -> Path:
-    return data_dir() / "redmule.db"
-
-
-def workspace_api_key() -> str:
-    return os.environ.get("WORKSPACE_API_KEY") or DEFAULT_WORKSPACE_API_KEY
-
-
-def exam_demo_key() -> str:
-    return os.environ.get("EXAM_DEMO_KEY") or DEFAULT_EXAM_DEMO_KEY
-
-
-def exam_server_url() -> str:
-    return (os.environ.get("EXAM_SERVER_URL") or DEFAULT_EXAM_SERVER_URL).rstrip("/")
+from .config import (  # noqa: F401  re-exported for existing callers
+    DEFAULT_EXAM_DEMO_KEY,
+    DEFAULT_EXAM_SERVER_URL,
+    DEFAULT_WORKSPACE_API_KEY,
+    REPO_ROOT,
+    WORKSPACE_NAME,
+    data_dir,
+    db_path,
+    exam_demo_key,
+    exam_server_url,
+    models_dir,
+    workspace_api_key,
+)
 
 
 def now_iso() -> str:
@@ -64,10 +42,18 @@ CREATE TABLE IF NOT EXISTS datasets (
     private_mode INTEGER,
     randomised INTEGER,
     seed TEXT,
-    source TEXT
+    source TEXT,
+    rows INTEGER
+);
+CREATE TABLE IF NOT EXISTS workspaces (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    auth_note TEXT
 );
 CREATE TABLE IF NOT EXISTS models (
     model_name TEXT PRIMARY KEY,
+    model_id INTEGER,
     created_at TEXT NOT NULL,
     path TEXT NOT NULL,
     practice_score REAL,
@@ -87,9 +73,10 @@ CREATE TABLE IF NOT EXISTS runs (
     overfit_gap REAL,
     practice REAL,
     private_mode INTEGER,
-    report TEXT NOT NULL
+    report TEXT NOT NULL,
+    model_id INTEGER
 );
-CREATE TABLE IF NOT EXISTS schema (
+CREATE TABLE IF NOT EXISTS schema_maps (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL,
     mapping TEXT NOT NULL
@@ -108,9 +95,39 @@ def connect() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+# Columns added after v1; existing databases get them via ALTER TABLE.
+ADDED_COLUMNS = {"models": {"model_id": "INTEGER"}, "runs": {"model_id": "INTEGER"}, "datasets": {"rows": "INTEGER"}}
+DEMO_AUTH_NOTE = "demo auth only: one shared X-API-Key (WORKSPACE_API_KEY) for the whole workspace"
+
+
+def _tables(conn: sqlite3.Connection) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
 def init_db() -> None:
     with connect() as conn:
+        tables = _tables(conn)
+        if "schema" in tables:
+            if "schema_maps" in tables:
+                conn.execute('INSERT INTO schema_maps (created_at, mapping) SELECT created_at, mapping FROM "schema"')
+                conn.execute('DROP TABLE "schema"')
+            else:
+                conn.execute('ALTER TABLE "schema" RENAME TO schema_maps')
         conn.executescript(SCHEMA)
+        for table, cols in ADDED_COLUMNS.items():
+            have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+            for col, typ in cols.items():
+                if col not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+        conn.execute("UPDATE models SET model_id = rowid + COALESCE((SELECT MAX(model_id) FROM models), 0) "
+                     "WHERE model_id IS NULL")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS models_model_id ON models(model_id)")
+        conn.execute("INSERT OR IGNORE INTO workspaces (name, created_at, auth_note) VALUES (?, ?, ?)",
+                     (WORKSPACE_NAME, now_iso(), DEMO_AUTH_NOTE))
+
+
+def next_model_id(conn: sqlite3.Connection) -> int:
+    return int(conn.execute("SELECT COALESCE(MAX(model_id), 0) + 1 FROM models").fetchone()[0])
 
 
 JSON_COLUMNS = {"pattern_counts", "weights_used", "train_files", "feature_importance", "report", "mapping"}
