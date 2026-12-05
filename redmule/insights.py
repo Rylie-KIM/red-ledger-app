@@ -31,3 +31,12 @@ def focus_weights(cov, floor=0.1):
     raw = {p: max(1 - caught.get(p, 0.0), floor) for p in PATTERNS}
     total = sum(raw.values())
     return {p: w / total for p, w in raw.items()}
+
+
+def leaking_features(feature_importance, share=0.8):
+    """Warn when a single feature carries most of the model's weight (usually a generator artefact)."""
+    total = sum(float(x["weight"]) for x in feature_importance)
+    if total <= 0:
+        return []
+    return [f"Model relies on {x['feature']} ({float(x['weight']) / total:.0%} of weight): likely a simulator quirk"
+            for x in feature_importance if float(x["weight"]) / total > share]

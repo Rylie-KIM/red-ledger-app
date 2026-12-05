@@ -23,10 +23,40 @@ def coverage(exams, scores_list):
     for pat in sorted(df.loc[df["is_fraud"] == 1, "pattern"].unique()):
         m = (df["is_fraud"] == 1) & (df["pattern"] == pat)
         v = df.loc[m, "value_in"]
-        out.append(dict(pattern=pat, wallets=int(m.sum()), caught=round(float(flagged[m].mean()), 3),
+        caught = round(float(flagged[m].mean()), 3)
+        out.append(dict(pattern=pat, wallets=int(m.sum()), caught=caught, caught_pct=round(caught * 100, 1),
                         escaped_value_share=round(float(v[~flagged[m]].sum() / max(v.sum(), 1e-9)), 3)))
     return out
 
+def time_to_detect(tx, df, scores, threshold=.5):
+    """How early attacks are noticed, per fraud scenario (tx and df must share wallet ids).
+
+    detect   = earliest first transaction (sent or received) of any attacker wallet in the scenario scored >= threshold
+    cash-out = the scenario's last transaction into one of its collector wallets
+    A scenario is caught before cash-out when detect < cash-out; the lead time is cash-out - detect seconds.
+    median_seconds_before_cashout is the median lead time over scenarios caught before cash-out (None if none);
+    caught_before_cashout_share is that count over all fraud scenarios with a collector transaction.
+    """
+    first_seen = pd.concat([tx[["from_wallet", "timestamp"]].set_axis(["w", "t"], axis=1),
+                            tx[["to_wallet", "timestamp"]].set_axis(["w", "t"], axis=1)]).groupby("w")["t"].min()
+    last_in = tx.groupby("to_wallet")["timestamp"].max()
+    fraud = df[df["is_fraud"] == 1]
+    flagged = scores.reindex(fraud.index).fillna(0) >= threshold
+    leads, n = [], 0
+    for _, g in fraud.groupby("scenario_id"):
+        cols = g.index[g["role"] == "collector"]
+        cash = last_in.reindex(cols).max()
+        if pd.isna(cash):
+            continue
+        n += 1
+        hit = g.index[flagged.reindex(g.index).values]
+        if len(hit) == 0:
+            continue
+        detect = first_seen.reindex(hit).min()
+        if detect < cash:
+            leads.append(float(cash - detect))
+    return {"median_seconds_before_cashout": float(np.median(leads)) if leads else None,
+            "caught_before_cashout_share": round(len(leads) / n, 4) if n else 0.0}
 
 
 def dev_metrics(df, scores, model=None, feats=None):

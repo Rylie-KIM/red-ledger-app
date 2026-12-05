@@ -4,16 +4,18 @@ import pandas as pd
 
 from .features import wallet_features
 
-PATTERNS = ["fan_out_fan_in", "peel_chain"]
+PATTERNS = ["fan_out_fan_in", "peel_chain", "structuring"]
+EXAM_PATTERNS = PATTERNS
 
 
 class Gen:
-    def __init__(self, seed, randomised, hard=False, patterns=None):
+    def __init__(self, seed, randomised, hard=False, patterns=None, private=False):
         self.r = np.random.default_rng(seed)
         self.randomised = randomised
         self.hard = hard          # exam: shifted ranges + slow drip + more camouflage
         self.patterns = None if patterns is None else _normalise_patterns(patterns)
         self.config = dict(seed=seed, randomised=randomised, hard=hard, patterns=self.patterns)
+        self.private = bool(private)  # stored only; amounts are hidden at feature time, not generation
         self.tx, self.labels = [], {}
         self.n = 0
         self.t0 = 1_765_000_000
@@ -29,7 +31,7 @@ class Gen:
         self.labels[w] = (fraud, role, pattern, sid)
 
     # --- attack: fan-out / fan-in
-    def structuring(self, sid):
+    def fan_out_fan_in(self, sid):
         r = self.r
         src, col = self.wallet(), self.wallet()
         total = r.uniform(20_000, 200_000)
@@ -77,6 +79,31 @@ class Gen:
             self.add(t + r.uniform(1, 600), prev, side, bal - fwd)
             prev, bal = nxt, fwd
 
+    # --- attack: structuring / smurfing (sub-threshold splits to fresh wallets, forwarded to 1-3 cash-out wallets)
+    def structuring(self, sid):
+        r = self.r
+        src = self.wallet()
+        self.label(src, 1, "source", "structuring", sid)
+        cols = [self.wallet() for _ in range(int(r.integers(1, 4)))]
+        for c in cols:
+            self.label(c, 1, "collector", "structuring", sid)
+        cap = float(r.choice([1_000, 3_000, 5_000, 10_000])) * r.uniform(.9, 1.1)
+        n = int(r.integers(15, 120 if self.hard else 80))
+        start = self.t0 + r.integers(0, 86_400 * 3)
+        span = r.uniform(3_600, 86_400 * (2 if self.hard else 1))   # source drips deposits over hours
+        for i in range(n):
+            m = self.wallet()
+            self.label(m, 1, "mule", "structuring", sid)
+            amt = cap * r.uniform(.85, .995)                         # just under the reporting cap
+            t_in = start + span * (i / n) + r.uniform(0, 600)
+            self.add(t_in, src, m, amt)
+            k = int(r.integers(1, len(cols) + 1))
+            dests = r.choice(len(cols), size=k, replace=False)
+            for j, d in enumerate(dests):
+                self.add(t_in + r.uniform(1_800, 4 * 3_600) * (j + 1), m, cols[d], amt * .99 / k)
+            for _ in range(int(r.integers(0, 4))):  # small honest-looking spends dilute top_dest_share
+                self.add(t_in + r.uniform(0, 5e4), m, self.wallet(), amt * .002)
+
     # --- honest look-alike: payroll (fan-out, staff then spend slowly to many places)
     def payroll(self, sid):
         r = self.r
@@ -120,7 +147,7 @@ class Gen:
 
     def _weighted_attack(self, sid):
         if not self.randomised:
-            return self.structuring(sid)
+            return self.fan_out_fan_in(sid)
         u, acc = self.r.random(), 0.0
         chosen = PATTERNS[-1]
         for p in PATTERNS:
@@ -130,7 +157,7 @@ class Gen:
             chosen = p
             if u < acc:
                 break
-        (self.peel_chain if chosen == "peel_chain" else self.structuring)(sid)
+        getattr(self, chosen)(sid)
 
     def build(self, n_fraud, n_honest):
         sid = 0
@@ -138,7 +165,7 @@ class Gen:
             sid += 1
             # peel chains only exist in the randomised generator (Model B training and the exam)
             if self.patterns is None:
-                (self.peel_chain if self.randomised and self.r.random() < 1 / 3 else self.structuring)(sid)
+                (self.peel_chain if self.randomised and self.r.random() < 1 / 3 else self.fan_out_fan_in)(sid)
             else:
                 self._weighted_attack(sid)
         for _ in range(n_honest):
@@ -174,8 +201,10 @@ def dataset(seed, randomised, hard, n_fraud, n_honest, private, patterns=None):
     return tx, df
 
 
-def make_exam(seed, private, n_fraud=20, n_honest=25):
-    return dataset(seed, randomised=True, hard=True, n_fraud=n_fraud, n_honest=n_honest, private=private)
+def make_exam(seed, private, n_fraud=20, n_honest=25, patterns=None):
+    """patterns=None keeps the original two-pattern exam byte-identical; pass weights to include structuring."""
+    return dataset(seed, randomised=True, hard=True, n_fraud=n_fraud, n_honest=n_honest, private=private,
+                   patterns=patterns)
 
 
 def practice_set(private):

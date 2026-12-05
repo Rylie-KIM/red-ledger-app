@@ -100,7 +100,8 @@ def main():
         for ex in exams:
             ex_scores = pd.Series(model.predict_proba(ex[feats])[:, 1], ex.index)
             runs.append(ringer_score(ex, ex_scores)); all_scores.append(ex_scores)
-        cov = coverage(exams, all_scores)
+        # caught_pct is left out so results.json stays byte-identical to the recorded demo
+        cov = [{k: v for k, v in c.items() if k != "caught_pct"} for c in coverage(exams, all_scores)]
         hint_list = coverage_hints(cov)
         hint_list = (hint_list + hints(exam_last := exams[-1], ex_scores, private))[:4]
         exam = exams[-1]  # dev metrics and hints come from the last exam run
