@@ -378,8 +378,8 @@
         plugins: { legend: { display: false },
           tooltip: { callbacks: { afterLabel: (ctx) => (chart && chart.$runs && chart.$runs[ctx.dataIndex] ? chart.$runs[ctx.dataIndex].model_name : '') } } },
         scales: {
-          y: { min: 0, max: 100, ticks: { color: '#5E6075', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-          x: { ticks: { color: '#5E6075', font: { family: 'JetBrains Mono', size: 10 } }, grid: { display: false } },
+          y: { min: 0, max: 100, ticks: { color: '#5E6075', font: { family: 'Inter', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          x: { ticks: { color: '#5E6075', font: { family: 'Inter', size: 10 } }, grid: { display: false } },
         },
       },
     });
@@ -650,5 +650,14 @@
   })(0);
 })();
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* one typeface across the site */
+  :root { --mono:'Inter',system-ui,sans-serif !important; }
+  *, *::before, *::after, svg text { font-family:'Inter',system-ui,sans-serif !important; }
+  table, .mono, [class*="score"] { font-variant-numeric:tabular-nums; }
+</style>
+<style>html.embed header { display:none !important; } html.embed body { min-height:0; }</style>
+<script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
 </body>
 </html>

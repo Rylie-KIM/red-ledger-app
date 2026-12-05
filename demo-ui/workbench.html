@@ -668,5 +668,12 @@ window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R
   #loop .loop { grid-template-columns:repeat(2,1fr); }
   #loop #log { max-height:240px; overflow:auto; white-space:pre-wrap; }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* one typeface across the site */
+  :root { --mono:'Inter',system-ui,sans-serif !important; }
+  *, *::before, *::after, svg text { font-family:'Inter',system-ui,sans-serif !important; }
+  table, .mono, [class*="score"] { font-variant-numeric:tabular-nums; }
+</style>
 </body>
 </html>

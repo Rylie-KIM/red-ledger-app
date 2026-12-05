@@ -272,7 +272,7 @@ window.__redmuleLiveData = async function () {
   </a>
   <nav>
     <a href="#workbench"><span>01</span>Workbench</a>
-    <!-- RedMule API hook START --><a href="dashboard.html"><span>02</span>Dashboard</a><!-- RedMule API hook END -->
+    <!-- RedMule API hook START --><a href="#dashboard"><span>02</span>Dashboard</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
   <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">static mode</span><!-- RedMule API hook END -->
@@ -393,6 +393,9 @@ window.__redmuleLiveData = async function () {
     });
   })();
   </script>
+</section>
+<section id="dashboard">
+  <iframe id="dashFrame" title="Developer dashboard" data-src="dashboard.html?embed=1"></iframe>
 </section>
 
 
@@ -1206,6 +1209,26 @@ window.__heroResolve({ build });
   frame.addEventListener('load', wire); wire();
   new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:['data-tab'] });
   sync();
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* one typeface across the site */
+  :root { --mono:'Inter',system-ui,sans-serif !important; }
+  *, *::before, *::after, svg text { font-family:'Inter',system-ui,sans-serif !important; }
+  table, .mono, [class*="score"] { font-variant-numeric:tabular-nums; }
+</style>
+<style>
+  section#dashboard.tab-on:not(#hero) { padding:var(--hdr) 0 0 !important; max-width:none; min-height:100vh !important; }
+  #dashFrame { display:block; width:100%; height:calc(100vh - var(--hdr)); border:0; background:transparent; }
+  body[data-tab="dashboard"] #tryOut { display:none !important; }
+</style>
+<script>
+(() => {
+  const f = document.getElementById('dashFrame');
+  const open = () => { if (document.body.dataset.tab === 'dashboard' && !f.src) f.src = f.dataset.src; };   // load when first shown, so the chart has a size
+  new MutationObserver(open).observe(document.body, { attributes:true, attributeFilter:['data-tab'] });
+  open();
 })();
 </script>
 </body>
