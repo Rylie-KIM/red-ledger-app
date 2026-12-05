@@ -1,0 +1,18 @@
+{
+  "name": "@redmule/scoring",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {},
+  "dependencies": {
+    "@redmule/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@redmule/generator": "workspace:*"
+  }
+}

@@ -21,6 +21,8 @@ a{color:#E8E8E3;text-decoration:none}a:hover{color:#FF4D3D}
 @media (max-width:720px){.wrap{padding:0 20px}.glabels{display:none !important}.h1{font-size:44px !important}.h2{font-size:32px !important}}
 </style>
 <style>html{scroll-behavior:smooth}</style>
+<link rel="alternate" type="application/json" title="RedMule MCP server" href="/.well-known/mcp.json">
+<meta name="mcp-server" content="npx -y redmule-mcp">
 </head>
 <body>
 <div style="background: #0B0C0E; color: #E8E8E3; font-family: 'Geist', system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased">
@@ -46,7 +48,7 @@ a{color:#E8E8E3;text-decoration:none}a:hover{color:#FF4D3D}
 <a href="#docs">Docs</a>
 </nav>
 <div style="display: flex; gap: 10px; align-items: center">
-<a class="ghost" href="#docs" style="font-size: 14px; padding: 11px 16px; border: 1px solid #2A2E35; color: #B9BDC4">GitHub</a>
+<a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app" style="font-size: 14px; padding: 11px 16px; border: 1px solid #2A2E35; color: #B9BDC4">GitHub</a>
 <a class="btn" href="#cta" style="font-size: 14px; font-weight: 600; padding: 12px 18px; background: #FF4D3D; color: #0B0C0E">Run the exam</a>
 </div>
 </header>
@@ -332,7 +334,7 @@ a{color:#E8E8E3;text-decoration:none}a:hover{color:#FF4D3D}
 </div>
 <div class="mono" style="flex: 1 1 460px; border: 1px solid #23262C; background: #0B0C0E; font-size: 13px; line-height: 1.9; overflow-x: auto">
 <div style="padding: 12px 20px; border-bottom: 1px solid #23262C; color: #9AA0A8; font-size: 12px">claude code</div>
-<pre style="margin: 0; padding: 20px; font-family: inherit; color: #B9BDC4; white-space: pre">$ claude mcp add redmule -- node dist/index.js
+<pre style="margin: 0; padding: 20px; font-family: inherit; color: #B9BDC4; white-space: pre">$ claude mcp add redmule -- npx -y redmule-mcp
 
 <span style="color: #E8E8E3">&gt; set redmule up for our data</span>
   configure_schema
@@ -416,7 +418,7 @@ a{color:#E8E8E3;text-decoration:none}a:hover{color:#FF4D3D}
 <span class="mono" style="font-size: 12px">Built at the Solana Money That Moves hackathon · 2026</span>
 <nav aria-label="Footer" style="display: flex; gap: 20px">
 <a href="#docs" style="color: #B9BDC4">Docs</a>
-<a href="#docs" style="color: #B9BDC4">GitHub</a>
+<a href="https://github.com/Rylie-KIM/red-ledger-app" style="color: #B9BDC4">GitHub</a>
 <a href="#safety" style="color: #B9BDC4">Safety</a>
 </nav>
 </footer>
