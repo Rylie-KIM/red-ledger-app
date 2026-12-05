@@ -9,33 +9,34 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="snapshot.js"></script>
 <script src="api.js"></script>
 <style>
-  :root { --bg:#07070B; --purple:#9945FF; --green:#14F195; --red:#FF4D6D; --amber:#FFB547;
+  :root { --bg:#070B14; --purple:#22D3EE; --green:#34D399; --red:#FB7185; --amber:#FBBF24;
           --text:#ECEDF3; --muted:#9A9CB0; --dim:#5E6075; --card:rgba(255,255,255,0.04); --line:rgba(255,255,255,0.08);
           --mono:'JetBrains Mono',ui-monospace,monospace; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; line-height:1.45; -webkit-font-smoothing:antialiased; min-height:100vh; }
   body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
-    background:radial-gradient(900px 500px at 10% -10%, rgba(153,69,255,.16), transparent 60%),
-               radial-gradient(800px 500px at 100% 0%, rgba(20,241,149,.08), transparent 60%); }
+    background:radial-gradient(900px 500px at 10% -10%, rgba(34,211,238,.16), transparent 60%),
+               radial-gradient(800px 500px at 100% 0%, rgba(52,211,153,.08), transparent 60%); }
   a { color:inherit; }
   .mono { font-family:var(--mono); }
 
   header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:16px; padding:14px 32px;
-           border-bottom:1px solid var(--line); background:rgba(7,7,11,.8); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+           border-bottom:1px solid var(--line); background:rgba(7,11,20,.8); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
   .brand { display:flex; align-items:center; gap:10px; font-weight:600; letter-spacing:-.01em; font-size:15px; }
   .brand .logo { width:26px; height:26px; border-radius:8px; display:grid; place-items:center;
-                 background:linear-gradient(135deg,var(--purple),var(--green)); color:#07070B; }
+                 background:linear-gradient(135deg,var(--purple),var(--green)); color:#070B14; }
   .brand small { font:400 11px var(--mono); color:var(--dim); margin-left:4px; }
   .pill { font:500 11px var(--mono); letter-spacing:.04em; display:inline-flex; align-items:center; gap:7px;
           padding:5px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
   .pill::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--dim); }
-  .pill.up { color:var(--green); border-color:rgba(20,241,149,.35); } .pill.up::before { background:var(--green); box-shadow:0 0 8px var(--green); }
-  .pill.down { color:var(--red); border-color:rgba(255,77,109,.35); } .pill.down::before { background:var(--red); }
+  .pill.up { color:var(--green); border-color:rgba(52,211,153,.35); } .pill.up::before { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .pill.down { color:var(--red); border-color:rgba(251,113,133,.35); } .pill.down::before { background:var(--red); }
   .spacer { flex:1; }
   .api-badge { font:500 11px var(--mono); letter-spacing:.04em; padding:5px 10px; border-radius:999px; border:1px solid var(--line); color:#8A8C9E; }
-  .api-badge.live { color:#14F195; border-color:rgba(20,241,149,.4); background:rgba(20,241,149,.08); }
+  .api-badge.live { color:#34D399; border-color:rgba(52,211,153,.4); background:rgba(52,211,153,.08); }
   .notice { margin-top:8px; font:500 12px var(--mono); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,181,71,.4); background:rgba(255,181,71,.08); color:var(--amber); }
   .notice:empty { display:none; }
   .ttd { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
@@ -56,14 +57,14 @@
   .field { display:flex; flex-direction:column; gap:6px; }
   select, input[type=text] { background:rgba(255,255,255,.05); color:var(--text); border:1px solid var(--line); border-radius:10px;
            padding:9px 12px; font:500 13px var(--mono); outline:none; min-width:200px; }
-  select:focus, input[type=text]:focus { border-color:rgba(153,69,255,.6); }
+  select:focus, input[type=text]:focus { border-color:rgba(34,211,238,.6); }
   select option { background:#14141c; }
   button { font:600 13px Inter,sans-serif; color:var(--text); background:rgba(255,255,255,.06); border:1px solid var(--line);
            border-radius:10px; padding:10px 16px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:background .2s,border-color .2s,opacity .2s; }
   button:hover:not(:disabled) { border-color:rgba(255,255,255,.25); }
-  button.primary { background:linear-gradient(135deg,#9945FF,#7B3FE4); border-color:transparent; }
+  button.primary { background:linear-gradient(135deg,#22D3EE,#0EA5C6); border-color:transparent; }
   button.primary:hover:not(:disabled) { filter:brightness(1.1); }
-  button.green { background:rgba(20,241,149,.12); border-color:rgba(20,241,149,.35); color:var(--green); }
+  button.green { background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.35); color:var(--green); }
   button:disabled { opacity:.5; cursor:not-allowed; }
   button.small { padding:6px 10px; font-size:12px; }
   .spin { width:13px; height:13px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; animation:spin .8s linear infinite; display:none; }
@@ -81,15 +82,15 @@
   td.model { font-family:Inter,sans-serif; font-size:13px; }
   .tablewrap { max-height:300px; overflow:auto; }
   .score { display:inline-block; min-width:52px; text-align:center; padding:3px 8px; border-radius:7px; font-weight:600; }
-  .s-red { color:var(--red); background:rgba(255,77,109,.12); }
+  .s-red { color:var(--red); background:rgba(251,113,133,.12); }
   .s-amber { color:var(--amber); background:rgba(255,181,71,.12); }
-  .s-green { color:var(--green); background:rgba(20,241,149,.12); }
+  .s-green { color:var(--green); background:rgba(52,211,153,.12); }
   tr.fresh td { animation:fresh 2.6s ease-out; }
-  @keyframes fresh { 0% { background:rgba(153,69,255,.35); } 100% { background:transparent; } }
+  @keyframes fresh { 0% { background:rgba(34,211,238,.35); } 100% { background:transparent; } }
 
   .cov { display:flex; flex-direction:column; gap:12px; }
   .cov-row { padding:10px 12px; border-radius:12px; border:1px solid transparent; }
-  .cov-row.weak { border-color:rgba(255,77,109,.45); background:rgba(255,77,109,.06); }
+  .cov-row.weak { border-color:rgba(251,113,133,.45); background:rgba(251,113,133,.06); }
   .cov-name { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:6px; }
   .cov-name small { font:400 11px var(--mono); color:var(--dim); }
   .cov-name .tag { font:600 10px var(--mono); color:var(--red); letter-spacing:.06em; }
@@ -122,22 +123,25 @@
   .offline { margin:80px auto; max-width:640px; text-align:center; padding:40px; }
   .offline h2 { font-size:26px; letter-spacing:-.02em; margin-bottom:10px; }
   .offline code { display:inline-block; margin:16px 0; font:500 16px var(--mono); padding:10px 18px; border-radius:10px;
-                  background:rgba(153,69,255,.12); border:1px solid rgba(153,69,255,.4); color:#C9A6FF; }
+                  background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.4); color:#67E8F9; }
   .offline p { color:var(--muted); font-size:14px; }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="3.5" cy="12" r="2"/><circle cx="20.5" cy="12" r="2"/><path d="M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7"/></svg></span>
+  <a class="home" href="index.html"><canvas id="orbLogo" width="72" height="72" aria-hidden="true"></canvas><b>RedMule</b></a>
+  <div class="brand">
     <span id="wsName">Keane Payments</span> · RedMule workspace<small>developer dashboard</small></div>
   <span class="spacer"></span>
   <span class="api-badge" id="apiPill">checking…</span>
   <span class="pill" id="examPill" hidden>Exam server</span>
-  <a class="ghost" href="index.html">← Story view</a>
+  <a class="ghost" href="index.html#workbench">Workbench</a>
+  <a class="ghost" href="index.html">Home</a>
 </header>
 
 <main>
+  <div id="snapNote" class="notice" hidden></div>
   <section id="offline" class="card offline" hidden>
     <div class="label" style="margin-bottom:14px">Workspace API not reachable</div>
     <h2>Start the backend</h2>
@@ -360,10 +364,10 @@
       labels: asc.map((r) => '#' + r.id),
       datasets: [{
         label: 'RedMule Score', data: asc.map((r) => r.redmule_score), cubicInterpolationMode: 'monotone', borderWidth: 2,
-        borderColor: '#9945FF', backgroundColor: 'rgba(153,69,255,0.15)', fill: true,
+        borderColor: '#22D3EE', backgroundColor: 'rgba(34,211,238,0.15)', fill: true,
         pointRadius: 4, pointHoverRadius: 6,
-        pointBackgroundColor: asc.map((r) => r.redmule_score >= 80 ? '#14F195' : r.redmule_score >= 50 ? '#FFB547' : '#FF4D6D'),
-        pointBorderColor: '#07070B',
+        pointBackgroundColor: asc.map((r) => r.redmule_score >= 80 ? '#34D399' : r.redmule_score >= 50 ? '#FBBF24' : '#FB7185'),
+        pointBorderColor: '#070B14',
       }],
     };
     if (chart) { chart.data = data; chart.$runs = asc; chart.update(); return; }
@@ -606,6 +610,44 @@
   }
   $('#retry').addEventListener('click', () => location.reload());
   boot();
+})();
+</script>
+<style>
+  /* match the main demo site */
+  :root { --bg:#070B14; --text:#E6EAF2; --muted:#8B93A7; --dim:#5B6478; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.1); }
+  body::before { background:radial-gradient(900px 520px at 8% -10%, rgba(34,211,238,.13), transparent 60%), radial-gradient(800px 520px at 100% 0%, rgba(129,140,248,.12), transparent 60%) !important; }
+  header { min-height:56px; padding:8px 48px; background:rgba(7,11,20,.88); }
+  .home { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:16px; }
+  #orbLogo { width:36px; height:36px; border-radius:50%; }
+  main { padding:28px 48px 56px; }
+  .card { border-radius:20px; background:linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); backdrop-filter:blur(16px); box-shadow:inset 0 1px 0 rgba(255,255,255,.1); }
+  button { border-radius:999px; }
+  button.primary { background:#E6EAF2 !important; color:#070B14; }
+  button.green { background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.4); color:#22D3EE; }
+  .ghost { border-radius:999px; padding:7px 14px; }
+  html.snapshot #btnExam, html.snapshot #btnGen, html.snapshot #btnTrain, html.snapshot #mapSave, html.snapshot #mapAdd { opacity:.35; pointer-events:none; }
+  html.snapshot #apiPill, html.snapshot #examPill { display:none !important; }
+  @media (max-width:900px) { header, main { padding-left:18px; padding-right:18px; } .c4,.c8,.c6 { grid-column:span 12; } }
+</style>
+<script>
+/* RedMule orb logo */
+(() => {
+  const c = document.getElementById('orbLogo').getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function draw(now) {
+    const t = now / 1200;
+    c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.fillStyle = '#020407'; c.fillRect(0, 0, 160, 160);
+    c.globalCompositeOperation = 'lighter';
+    [['62,240,207', 0, .95], ['120,255,160', 1.7, .8], ['110,150,255', 3.1, 1.05], ['255,180,235', 4.4, .7]].forEach(([col, p, s]) => {
+      c.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const a = i / 60 * Math.PI * 2, r = 54 * (1 + .13 * Math.sin(2 * a + t + p) + .08 * Math.sin(3 * a - t * 1.4 + p));
+        c[i ? 'lineTo' : 'moveTo'](80 + Math.cos(a) * r * s, 80 + Math.sin(a) * r);
+      }
+      c.filter = 'blur(5px)'; c.lineWidth = 9; c.strokeStyle = `rgba(${col},.7)`; c.stroke(); c.fillStyle = `rgba(${col},.12)`; c.fill();
+    });
+    if (!still) requestAnimationFrame(draw);
+  })(0);
 })();
 </script>
 </body>
