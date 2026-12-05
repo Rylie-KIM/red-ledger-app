@@ -20,13 +20,13 @@
 
 <br>
 
-<a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4"><img src="docs/images/demo-video-poster.jpg" alt="Watch the 2-minute RedMule demo video (with voice-over)" width="100%"></a>
+<a href="docs/media/redmule-auto-mode.mp4"><img src="docs/media/redmule-auto-mode.gif" alt="Auto mode in the RedMule Workbench: the wallet graph, five trained models in turn, and precision and recall charted by iteration" width="100%"></a>
 
-<sub><b>▶ <a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4">Watch the 2-minute demo</a></b> (MP4, voice-over made with ElevenLabs) · or <a href="docs/media/redmule-demo.mp4">download it</a></sub>
+<sub><b>Auto mode on the live site</b> (<a href="docs/media/redmule-auto-mode.mp4">MP4</a>). Each iteration is a really trained model, trained beforehand and replayed. <a href="https://redmule.euanb08.workers.dev">Try it</a> · <a href="docs/media/redmule-demo.mp4">Earlier 2-minute narrated demo</a> (previous UI)</sub>
 
 <br><br>
 
-<img src="docs/images/hero.jpg" alt="RedMule landing page: a 3D graph of the real Solana devnet laundering run, one source fanning out to 12 mule wallets and back into one collector, every wallet flagged red by the model" width="100%">
+<img src="docs/images/landing.jpg" alt="RedMule landing page: two ways to try it on the left, a 3D graph of the real Solana devnet run on the right" width="100%">
 
 <sub>The landing page. The 3D graph is the <b>real devnet run</b>: 1 source → 12 mules → 1 collector. Red means flagged by Model B.</sub>
 
@@ -41,7 +41,7 @@
 ## Architecture
 
 ```
-  Browser (demo-ui: landing + dashboard)            Claude Code / Cursor
+  Browser (demo-ui: workbench + dashboard)            Claude Code / Cursor
                  │  X-API-Key                                │
                  │                                    MCP server (7 tools)
                  ▼                                           │
@@ -74,8 +74,6 @@ So teams are shipping detectors that look perfect and catch almost nothing. RedM
 
 ## The result in one table
 
-<img src="docs/images/flip.jpg" alt="The flip: Model A scores 2.1 on the hidden exam and lets $7,933,316 of synthetic fraud value escape; Model B scores 92.4" width="100%">
-
 Each model sits the same **5 hidden exams**, each generated from its own secret seed. Private mode is on, so the detector never sees amounts.
 
 | | Practice | Hidden exam<br>(mean of 5) | Range | Overfit gap | Fraud value escaped |
@@ -96,18 +94,21 @@ Each model sits the same **5 hidden exams**, each generated from its own secret 
 | Fan-out / fan-in (source → N mules → collector) | 9.3% | 89.6% | 23.7% |
 | Peel chain (5–15 hops, peeling off at each hop) | 0.1% | 100% | 0% |
 
-<table>
-<tr>
-<td width="50%"><img src="docs/images/metrics-model-b.jpg" alt="Developer metrics for Model B on the last hidden exam: precision 99.6%, recall 96.7%, F1 0.981, confusion matrix 2,863 TP, 12 FP, 99 FN, 4,135 TN"></td>
-<td width="50%"><img src="docs/images/insights.jpg" alt="Insights generated from where the models failed on the exam, such as Weak on peel_chain: generate targeted training data"></td>
-</tr>
-<tr>
-<td><sub><b>For the engineers.</b> Model B on the last hidden exam: precision 99.6%, recall 96.7%, F1 0.981. TP 2,863 · FP 12 · FN 99 · TN 4,135.</sub></td>
-<td><sub><b>What to fix next.</b> Hints come from where each model actually failed on the exam, not from a template.</sub></td>
-</tr>
-</table>
-
 Model B's weak spot is fan-out / fan-in: it catches 90% of those wallets, yet 24% of the fraud *value* still escapes. That's the gap RedMule tells you to train on next. Its 100% on peel chains is not evidence of generalisation, because peel chains were in its training data.
+
+## Workbench: the sample case, iteration by iteration
+
+The Workbench tab runs on a separate sample set (post-drain dispersal, generated with LiteSVM). Case T01 has 704 wallets, 251 of them fraud. Values show "–" until you press **Run exam** or **Auto mode**. Threshold 0.50:
+
+| Step | Change | Precision | Recall | Missed |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | Fixed rule, no training | 93.0% | 79.3% | 52 |
+| Iteration 1 | XGBoost on connection counts | 79.9% | 87.3% | 32 |
+| Iteration 2 | + shared funder, wallet age, KYC | 90.6% | 84.1% | 40 |
+| Iteration 3 | + timing and pass-through | 99.6% | 94.8% | 13 |
+| Iteration 4 | Larger training set (train_v2) | 98.8% | 97.2% | 7 |
+
+<sub>Read these with care: the data is synthetic, and features are computed over each wallet's full history, so they include information a live detector wouldn't have yet. The models are trained beforehand; the page replays their scores. The Tests, Run history and drain-analytics panels in the Workbench are illustrative samples, not measured results.</sub>
 
 ## The loop that fixes it
 
@@ -165,7 +166,7 @@ We ran the laundering pattern for real: **1 source → 12 temporary mule wallets
 ```mermaid
 flowchart LR
   subgraph WS["Developer workspace"]
-    UI["demo-ui<br/>landing + dashboard"]
+    UI["demo-ui<br/>workbench + dashboard"]
     CC["Claude Code / Cursor<br/>MCP server, 7 tools"]
     API["Workspace API :8000<br/>FastAPI + SQLite"]
     CORE["redmule/ core<br/>generator · features · scoring · insights"]
@@ -186,9 +187,10 @@ flowchart LR
 - **Hidden exam server** (`backend/exam_server/`): issues fresh exams without labels, takes scores back and returns aggregates only.
 - **Workspace API** (`backend/api/`): generates training data (including `focus_from_exam`, which weights the weakest patterns by miss rate), trains models, runs exams by predicting locally and submitting only scores, and stores run history, coverage and insights. It also handles company schema mapping and devnet scoring.
 - **MCP server** (`mcp-server/`): 7 tools that call the API, with a local fallback to `ringer.py` when the API is down.
-- **Demo UI** (`demo-ui/`):
-  - a landing page with a Three.js scene of the real devnet run (click any wallet for its role, score, transfers and Solana explorer link), the Model A vs B flip and the developer metrics;
-  - a live dashboard for the exam → targeted data → retrain loop.
+- **Demo UI** (`demo-ui/`), one page with tabs:
+  - a landing page with two ways to try it and the Three.js scene of the real devnet run;
+  - **Workbench** (Analyse, Tests, Run history, Data) on the sample case;
+  - **Dashboard** for the exam → targeted data → retrain loop. Locally it refreshes every few seconds, so runs started from the MCP appear on it. The deployed site shows a read-only snapshot (refresh it with `python3 scripts/export_snapshot.py`, then commit `demo-ui/`).
 
 ## Run it in two commands
 
@@ -197,7 +199,7 @@ make install   # .venv with pinned deps (uv, --exclude-newer), npm install, buil
 make dev       # exam server :8001 + workspace API and demo UI :8000   (FRESH=1 make dev = empty workspace)
 ```
 
-Then open **http://localhost:8000/demo-ui/** (landing) and **http://localhost:8000/demo-ui/dashboard.html** (dashboard), or run `make demo` to start everything and open the dashboard.
+Then open **http://localhost:8000/demo-ui/** (the Dashboard is a tab on the same page), or run `make demo` to start everything and open the dashboard.
 
 ```bash
 make test          # 63 pytest tests + MCP test client (local fallback, and API mode when `make dev` is running)
@@ -334,9 +336,9 @@ curl -s -X POST localhost:8000/api/models/train -H "$K" -H 'Content-Type: applic
 
 ## Demo
 
-**Demo video (2 min, with voice-over):** [watch on GitHub](https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4) · file: [`docs/media/redmule-demo.mp4`](docs/media/redmule-demo.mp4)
+**Auto mode (current UI):** [`docs/media/redmule-auto-mode.mp4`](docs/media/redmule-auto-mode.mp4)
 
-<a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4"><img src="docs/images/demo-video-poster.jpg" alt="RedMule demo video" width="60%"></a>
+**Earlier 2-minute video with voice-over** (shows the previous UI): [`docs/media/redmule-demo.mp4`](docs/media/redmule-demo.mp4)
 
 The narration in the demo video is voiced with **[ElevenLabs](https://elevenlabs.io)**. The product itself has no voice feature. An in-app voice is on the roadmap in [`docs/VISION.md`](docs/VISION.md).
 
