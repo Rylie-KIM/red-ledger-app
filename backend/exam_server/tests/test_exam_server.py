@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -34,7 +35,7 @@ def all_keys(obj):
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json() == {"ok": True, "exams_in_memory": 0}
+    assert r.status_code == 200 and r.json() == {"ok": True, "exams_in_memory": 0, "version": 2}
 
 
 def test_start_has_no_labels_and_opaque_ids(client):
@@ -76,7 +77,9 @@ def test_rate_limit_429(client):
         assert start(client).status_code == 200
     r = start(client)
     assert r.status_code == 429
-    assert "detail" in r.json()
+    body = r.json()
+    assert "detail" in body and isinstance(body["retry_after"], int) and 0 < body["retry_after"] <= 3600
+    assert r.headers["Retry-After"] == str(body["retry_after"])
 
 
 def test_submit_zeros_then_single_use(client):
@@ -97,7 +100,7 @@ def test_submit_zeros_then_single_use(client):
     assert not any(isinstance(v, list) and len(v) == rep["n_wallets"] for v in rep.values())
     assert "ex_" not in r.text and not re.search(r"\bW\d{7}\b", r.text)
     again = client.post(f"/exam/{eid}/submit", json={"predictions": preds}, headers={"X-API-Key": KEY})
-    assert again.status_code == 404
+    assert again.status_code == 410 and again.json() == {"detail": "exam already used"}
 
 
 def test_missing_predictions_score_zero(client):
@@ -119,13 +122,13 @@ def test_unknown_exam_404(client):
     assert r.status_code == 404
 
 
-def test_expired_exam_404(client, monkeypatch):
+def test_expired_exam_410(client, monkeypatch):
     data = start(client).json()
     import time
     real = time.time
     monkeypatch.setattr(client.app.state.store, "_clock", lambda: real() + 601)
     r = client.post(f"/exam/{data['exam_id']}/submit", json={"predictions": []}, headers={"X-API-Key": KEY})
-    assert r.status_code == 404
+    assert r.status_code == 410 and "detail" in r.json()
 
 
 def test_scanner_finds_wallet_id_line():
@@ -159,3 +162,100 @@ def test_opaque_mapping_matches_redmule_scoring(client):
     score, E, F, _ = redmule.redmule_score(exam.df, pd.Series(labels.values, index=exam.df.index))
     assert rep["redmule_score"] == round(float(score), 1) == 100.0
     assert rep["escape_rate"] == round(float(E), 3) and rep["false_alarm_rate"] == round(float(F), 4)
+
+
+PATTERN_NAMES = ("fan_out_fan_in", "peel_chain", "structuring", "payroll", "exchange_sweep", "mule", "collector")
+
+
+def assert_no_labels_or_patterns(resp):
+    assert not LABEL_KEYS & set(all_keys(resp.json()))
+    for name in PATTERN_NAMES:
+        assert name not in resp.text
+
+
+def test_start_has_no_pattern_names(client):
+    assert_no_labels_or_patterns(start(client))
+    r = client.post("/exam/start?runs=2", json={"n_wallets": 1000}, headers={"X-API-Key": KEY})
+    assert r.status_code == 200
+    assert_no_labels_or_patterns(r)
+
+
+def test_wrong_key_cannot_probe_exam(client, monkeypatch):
+    eid = start(client).json()["exam_id"]
+    other = TestClient(app_module.create_app())
+    r = other.post(f"/exam/{eid}/submit", json={"predictions": []}, headers={"X-API-Key": KEY})
+    assert r.status_code == 404
+
+
+def test_default_rate_limit_is_5(monkeypatch):
+    monkeypatch.delenv("EXAM_RATE_LIMIT_PER_HOUR", raising=False)
+    from backend.exam_server.ratelimit import limit_from_env
+    assert limit_from_env() == 5
+
+
+def test_runs_3_sub_exams_and_aggregates(client):
+    r = client.post("/exam/start?runs=3", json={"n_wallets": 1000}, headers={"X-API-Key": KEY})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["runs"] == 3 and len(data["sub_exams"]) == 3 and "transactions" not in data
+    ids = [s["sub_id"] for s in data["sub_exams"]]
+    assert len(set(ids)) == 3
+    wallets = [w["wallet"] for s in data["sub_exams"] for w in s["wallet_features"]]
+    assert len(wallets) == len(set(wallets)) == data["n_wallets"]
+    exam = client.app.state.store._exams[data["exam_id"]]
+    by_sub = {}
+    for sub in exam.subs:
+        i2o = {i: o for o, i in sub.opaque_to_internal.items()}
+        by_sub[sub.sub_id] = [{"wallet": i2o[w], "score": float(v)} for w, v in sub.df["is_fraud"].items()]
+    by_sub[ids[2]] = []
+    rep = client.post(f"/exam/{data['exam_id']}/submit", json={"predictions_by_sub": by_sub},
+                      headers={"X-API-Key": KEY})
+    assert rep.status_code == 200
+    rep = rep.json()
+    assert rep["runs"] == 3 and len(rep["sub_scores"]) == 3
+    assert [s["redmule_score"] for s in rep["sub_scores"]] == [100.0, 100.0, 0.0]
+    assert rep["score_max"] == 100.0 and rep["score_min"] == 0.0
+    assert rep["score_mean"] == rep["redmule_score"] == round(200 / 3, 1)
+    assert "ex_" not in json.dumps(rep)
+    assert not {"is_fraud", "role", "scenario_id", "value_in"} & set(all_keys(rep))
+
+
+def test_runs_param_validated(client):
+    r = client.post("/exam/start?runs=6", json={}, headers={"X-API-Key": KEY})
+    assert r.status_code == 422
+
+
+def test_threshold_changes_flagging(client):
+    reps = {}
+    for t in (0.5, 0.2):
+        data = start(client).json()
+        preds = [{"wallet": w["wallet"], "score": 0.3} for w in data["wallet_features"]]
+        body = {"predictions": preds} if t == 0.5 else {"predictions": preds, "threshold": t}
+        reps[t] = client.post(f"/exam/{data['exam_id']}/submit", json=body, headers={"X-API-Key": KEY}).json()
+    assert reps[0.5]["threshold"] == 0.5 and reps[0.5]["escape_rate"] == 1.0
+    assert reps[0.5]["false_alarm_rate"] == 0.0 and reps[0.5]["confusion"]["tp"] == 0
+    assert reps[0.2]["threshold"] == 0.2 and reps[0.2]["escape_rate"] == 0.0
+    assert reps[0.2]["false_alarm_rate"] == 1.0 and reps[0.2]["confusion"]["fn"] == 0
+
+
+def test_coverage_caught_pct_and_time_to_detect(client):
+    data = start(client).json()
+    rep = client.post(f"/exam/{data['exam_id']}/submit", json={"predictions": []},
+                      headers={"X-API-Key": KEY}).json()
+    assert rep["coverage"]
+    for c in rep["coverage"]:
+        assert {"pattern", "wallets", "caught", "caught_pct", "escaped_value_share"} <= set(c)
+        assert c["caught_pct"] == round(c["caught"] * 100, 1)
+    assert "time_to_detect" in rep
+    import redmule
+    if hasattr(redmule, "time_to_detect"):
+        assert isinstance(rep["time_to_detect"], dict)
+    else:
+        assert rep["time_to_detect"] is None
+
+
+def test_remap_threshold_is_exact():
+    import pandas as pd
+    s = pd.Series([0.0, 0.19, 0.2, 0.21, 0.99, 1.0])
+    for t in (0.0, 0.2, 0.5, 0.8, 1.0):
+        assert ((app_module.remap_for_threshold(s, t) >= 0.5) == (s >= t)).all()

@@ -10,9 +10,9 @@ WINDOW_SECONDS = 3600
 
 def limit_from_env() -> int:
     try:
-        return int(os.environ.get("EXAM_RATE_LIMIT_PER_HOUR", "3"))
+        return int(os.environ.get("EXAM_RATE_LIMIT_PER_HOUR", "5"))
     except ValueError:
-        return 3
+        return 5
 
 
 class RateLimiter:
@@ -39,6 +39,17 @@ class RateLimiter:
                 return False
             q.append(now)
             return True
+
+    def retry_after(self, key: str) -> int:
+        """Seconds until the oldest hit in the window expires (0 if a slot is free)."""
+        with self._lock:
+            now = self._clock()
+            q = self._trim(key, now)
+            if len(q) < self.limit:
+                return 0
+            if not q:
+                return int(self.window)
+            return max(1, int(q[0] + self.window - now + 0.999))
 
     def remaining(self, key: str) -> int:
         with self._lock:
