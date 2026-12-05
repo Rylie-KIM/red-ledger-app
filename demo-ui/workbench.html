@@ -70,7 +70,6 @@ pre{background:rgba(0,0,0,.25)}
   <span class="mono dim">xgb_v2 vs xgb_v1, exam ex_sample, 2 attempts left, LiteSVM local</span>
   <nav><a href="#gate">Gate</a><a href="#coverage">Coverage</a><a href="#tests">Tests</a><a href="#flow">Flow</a><a href="#data">Data</a><a href="#run">Run</a></nav>
 </header>
-<div class="note">Prototype components with sample data (post-drain dispersal). These are not the results above: no model has been trained or tested on this data.</div>
 
 <main>
 <section class="s7">
@@ -466,6 +465,14 @@ const ORIG=rows.map(r=>r.base), ORIGM={...M.v2};
 let running=false;
 const board=el(`<div><p style="margin:14px 0 6px"><b id="round">Auto mode not started</b> <span class="pill fail">SIMULATION</span></p><div class="scroll"><table id="plan"></table></div></div>`);
 $('.scroll',guide).after(board);
+const hist=el(`<div id="hist"></div>`); board.after(hist);
+let lastChecks=[];
+function addToggle(title,summary,checks,extra){$$('details',hist).forEach(d=>d.open=false);
+ const d=el(`<details open style="border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-top:10px"><summary></summary><div class="scroll"><table><tr><th>Step</th><th>Check</th><th>Result</th><th>Finding</th></tr></table></div><div class="dim" style="white-space:pre-line;margin:10px 0 6px"></div></details>`);
+ $('summary',d).textContent=`${title}: ${summary}`;
+ checks.forEach(([ok,note],k)=>{const tr=el(`<table><tbody><tr><td class="mono">${k+1}</td><td></td><td><span class="pill ${ok?'pass':'fail'}">${ok?'PASS':'FIX'}</span></td><td class="dim"></td></tr></tbody></table>`).rows[0];
+  tr.cells[1].textContent=gRows[k].cells[1].textContent;tr.cells[3].textContent=note;$('table',d).tBodies[0].append(tr)});
+ d.lastElementChild.textContent=extra;hist.append(d)}
 const gRows=$$('table tr',guide).slice(1,8);
 gRows.forEach(r=>r.cells[5].append(el('<span class="mono dim" style="display:block;max-width:190px"></span>')));
 function drawPlan(state,round){$('#plan').innerHTML='<tr><th>Plan item</th><th>Tests</th><th>Change</th><th>Status</th></tr>'+PLAN.map((it,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${it.ids.join(', ')}</td><td>${it.fix}</td><td><span class="pill ${state[i]==='Verified'?'pass':'fail'}">${state[i].toUpperCase()}</span></td></tr>`).join('')}
@@ -481,20 +488,46 @@ function evaluate(next){const bad=rows.filter(r=>!r.ok).map(r=>r.id_), m=M.v2, s
   [!bad.length,bad.length?'repeated reason found':'no repeated reason'],
   [true,'excluded columns not in input'],
   [!next,next?`next: fix ${next.ids.join(', ')}`:'nothing left to fix']]}
+/* run history: every iteration and exam run, kept in this browser (sample data) */
+const KEY='redmule-wb-runs';
+let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const histSec=el(`<section id="history"><h2>Run history: test results and process (sample data)</h2><p><button id="hOpen">Open all</button> <button id="hClose">Close all</button> <button id="hClear">Clear history</button> <span class="mono dim" id="hCount"></span></p><div id="hList"></div></section>`);
+guide.after(histSec);
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const toggle=(label,open)=>{const d=node('details');d.open=!!open;d.style.cssText='border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-top:10px';d.append(node('summary',label));return d};
+function table(head,rowsData){const wrap=node('div',undefined,'scroll'),t=node('table'),h=t.insertRow();head.forEach(x=>h.append(node('th',x)));
+ rowsData.forEach(cells=>{const tr=t.insertRow();cells.forEach(c=>{const td=tr.insertCell();if(typeof c==='boolean')td.append(node('span',c?'PASS':'FAIL','pill '+(c?'pass':'fail')));else td.textContent=c})});wrap.append(t);return wrap}
+function drawRuns(){const list=$('#hList');list.replaceChildren();$('#hCount').textContent=runs.length?`${runs.length} saved runs`:'Nothing saved yet. Press Run exam or Auto mode.';
+ [...runs].reverse().forEach((r,k)=>{const prev=runs[runs.length-2-k], d=toggle(`#${runs.length-k}  ${r.time}  ${r.title}: ${r.passed} of 32 passing, value caught ${r.caught}%, false alarms ${r.fa}%`,k===0);
+  const changed=prev?r.tests.filter((t,i)=>prev.tests[i]&&prev.tests[i].result!==t.result).map(t=>{const o=prev.tests.find(x=>x.id===t.id);return[t.id,t.test,o.result,t.result,t.pass]}):[];
+  const c=toggle(`Changed since the previous run (${changed.length})`,changed.length>0);c.append(changed.length?table(['ID','Test','Before','After','Status'],changed):node('p','No test results changed.','dim'));
+  const all=toggle('All 32 test results');all.append(table(['ID','Test','Result','Status'],r.tests.map(t=>[t.id,t.test,t.result,t.pass])));
+  const pr=toggle('Process');pr.append(table(['Order','What happened'],r.process.map((x,i)=>[i+1,x])));
+  d.append(node('p',`Model ${r.model}, threshold ${r.th}`,'mono dim'),c,all,pr);list.append(d)})}
+function saveRun(title,process){const m=values(), t=results();
+ runs.push({time:new Date().toLocaleTimeString(),title,model:M[model].name,th:th.toFixed(2),passed:t.filter(x=>x.pass).length,caught:m.caught,fa:m.fa,tests:t.map(({id,test,result,pass})=>({id,test,result,pass})),process});
+ window.flowUpdate?.(title,m.caught);
+ runs=runs.slice(-30);try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e){}drawRuns()}
+$('#hOpen').onclick=()=>$$('#hList details').forEach(d=>d.open=true);
+$('#hClose').onclick=()=>$$('#hList details').forEach(d=>d.open=false);
+$('#hClear').onclick=()=>{runs=[];try{localStorage.removeItem(KEY)}catch(e){}drawRuns()};
+$('#run').addEventListener('click',()=>{const w=setInterval(()=>{if(!$('#run').disabled){clearInterval(w);saveRun('Run exam',['Streamed 20 chunks (simulated)','Scored 32 sample test cases'])}},250)});
+drawRuns();
 auto.onclick=async()=>{
  if(running){running=false;return}
  running=true;auto.textContent='■ Stop';loop.hidden=false;hush();
  rows.forEach((r,i)=>r.base=ORIG[i]);Object.assign(M.v2,ORIGM);model='v2';th=0.5;$('#th').value=0.5;$('#thv').textContent='0.50';filter='all';render();
  $$('#its tr').slice(1).forEach(r=>r.remove());const log=$('#log');log.textContent='';
- const state=PLAN.map(()=>'Queued');drawPlan(state);clearSteps();
- guide.scrollIntoView({behavior:'smooth'});
+ const state=PLAN.map(()=>'Queued');drawPlan(state);clearSteps();hist.replaceChildren();
+ $('#flow').scrollIntoView({behavior:'smooth'});
  const stages=$$('.stage',loop);
  const wait=async ms=>{await new Promise(r=>setTimeout(r,ms));if(!running)throw 0};
  const stage=k=>stages.forEach((x,i)=>x.classList.toggle('now',i===k));
- const say_=t=>{log.textContent+=t+'\n'};
- const walk=async(label,next)=>{clearSteps();$('#round').textContent=label;const ev=evaluate(next);
+ const say_=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};
+ const walk=async(label,next)=>{clearSteps();$('#round').textContent=label;const ev=evaluate(next);lastChecks=ev;
   for(let k=0;k<7;k++){gRows[k].classList.add('sel');await wait(420);checkStep(k,...ev[k]);gRows[k].classList.remove('sel')}};
- try{for(let n=0;n<PLAN.length;n++){const it=PLAN[n], failing=rows.filter(r=>!r.ok).length;
+ try{saveRun('Auto mode baseline',['Ran 32 tests before any change (simulated)']);
+ for(let n=0;n<PLAN.length;n++){const it=PLAN[n], failing=rows.filter(r=>!r.ok).length;
    stage(0);say_(`Iteration ${n+1}: ran 32 tests, ${failing} failing`);
    stage(1);await walk(`Iteration ${n+1} of ${PLAN.length}: checking the 7 steps`,it);say_(`  Diagnose ${it.ids.join(', ')}: ${it.why}`);
    stage(2);state[n]='Applying';drawPlan(state);say_(`  Propose: ${it.fix}`);await wait(900);
@@ -502,8 +535,10 @@ auto.onclick=async()=>{
    rows.forEach(r=>{if(it.vals[r.id_])r.base=it.vals[r.id_]});Object.assign(M.v2,{caught:it.caught,fa:it.fa});render();
    stage(4);const passing=rows.filter(r=>r.ok).length;state[n]='Verified';drawPlan(state);say_(`  Retest: ${passing} of 32 passing`);
    $('#its').append(el(`<table><tbody><tr><td class="mono">${n+1}</td><td class="mono">${it.ids.join(', ')}</td><td>${it.fix}</td><td class="n">${it.caught}%</td><td class="n">${it.fa}%</td><td class="n">${passing} / 32</td></tr></tbody></table>`).rows[0]);
+   addToggle(`Iteration ${n+1}`,`${failing} failing before, ${32-passing} after`,lastChecks,`Diagnosis: ${it.why}\nNew change: ${it.fix}\nRe-run: ${it.ids.join(', ')}\nAfter retest (simulated): ${passing} of 32 passing, value caught ${it.caught}%, false alarms ${it.fa}%`);
+   saveRun(`Auto iteration ${n+1}`,[`Test: ${failing} failing`,`Diagnose ${it.ids.join(', ')}: ${it.why}`,`Propose: ${it.fix}`,'Retrain (simulated, no model is retrained)',`Retest: ${passing} of 32 passing`,...lastChecks.map(([ok,note],k)=>`Step ${k+1} ${ok?'PASS':'FIX'}: ${note}`)]);
    await wait(700)}
-  stage(0);await walk('Final check',null);$('#round').textContent='Loop finished: 32 of 32 passing. Waiting for developer review.';
+  stage(0);await walk('Final check',null);addToggle('Final check','32 of 32 passing',lastChecks,'Nothing left to fix in this simulation. Waiting for developer review.');$('#round').textContent='Loop finished: 32 of 32 passing. Waiting for developer review.';
   say_('Done. All gates pass in this simulation. A developer reviews the changes before release.')}
  catch(e){say_('Stopped.');$('#round').textContent='Stopped'}
  stage(-1);running=false;auto.textContent='⟳ Auto mode'};
@@ -522,7 +557,7 @@ auto.onclick=async()=>{
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const box=document.createElement('div'); box.id='net'; info.before(box);
-const W=()=>box.clientWidth, H=600;
+const W=()=>box.clientWidth, H=480;
 const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,W()/H,.1,200);
 const gl=new THREE.WebGLRenderer({antialias:true,alpha:true}); gl.setPixelRatio(Math.min(devicePixelRatio,2)); gl.setSize(W(),H); box.append(gl.domElement);
 const ctl=new OrbitControls(cam,gl.domElement); ctl.enableZoom=false; ctl.enablePan=false; ctl.enableDamping=true;
@@ -539,8 +574,8 @@ const CASH={swap:new THREE.Vector3(10.5,4.2,0),offramp:new THREE.Vector3(10.5,0,
 Object.values(CASH).forEach(p=>hub(p,.75));
 const flows=[], balls=[];
 R.forEach((r,i)=>{const a=i*2.39996, rad=5.4*Math.sqrt((i+.5)/R.length), P=new THREE.Vector3(Math.cos(a)*rad*.8,Math.sin(a)*rad,Math.sin(a*3)*1.2);
- const miss=r[6], ball=new THREE.Mesh(new THREE.SphereGeometry(.18,18,18),mat(miss?0xfb7185:0x22d3ee));ball.position.copy(P);ball.userData={node:i};scene.add(ball);hits.push(ball);balls.push(ball);glow(miss?0xfb7185:0x22d3ee,.75,P);
- if(miss){const o=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,32),mat(0xfb7185,.8));o.position.copy(P);o.rotation.x=1.1;scene.add(o);spin.push(o)}
+ const miss=r[6], ball=new THREE.Mesh(new THREE.SphereGeometry(.18,18,18),mat(miss?0xfb7185:0x22d3ee));ball.position.copy(P);ball.userData={node:i};scene.add(ball);hits.push(ball);balls.push(ball);ball.userData.halo=glow(miss?0xfb7185:0x22d3ee,.75,P);
+ {const o=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,32),mat(0xfb7185,.8));o.position.copy(P);o.rotation.x=1.1;o.visible=!!miss;scene.add(o);spin.push(o);ball.userData.ring=o}
  [[V,P],[P,CASH[r[3]]]].forEach(([from,to],hop)=>{const mid=from.clone().add(to).multiplyScalar(.5);const out=hop===0?P:P;mid.y+=out.y*.35;mid.z+=out.z*.35;
   const curve=new THREE.QuadraticBezierCurve3(from,mid,to), base=miss?.5:.26;
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),new THREE.LineBasicMaterial({color:miss?0xfb7185:0x22d3ee,transparent:true,opacity:base,blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -569,6 +604,69 @@ gl.setAnimationLoop(now=>{if(!visible)return;ctl.update();const el=replayAt===nu
  labels.forEach(({p,d})=>{v.copy(p);if(d.textContent.length<12||p===V)v.y-=1.5;v.project(cam);d.style.left=(v.x+1)/2*W()+'px';d.style.top=(1-v.y)/2*H+'px'});
  gl.render(scene,cam)});
 $('h2',flow).textContent='Wallet flow, 78 receivers (hover a line, drag to rotate)';
+/* live status: follows each exam run and Auto mode iteration (simulated values) */
+const live=document.createElement('div');live.className='mono';live.style.cssText='position:absolute;left:14px;top:12px;font-size:12px;padding:8px 12px;border-radius:10px;background:rgba(7,11,20,.8);border:1px solid rgba(255,255,255,.14);pointer-events:none';box.append(live);
+const n0=R.filter(r=>r[6]).length, rank=R.map((r,i)=>i).sort((a,b)=>(R[b][6]-R[a][6])||(R[a][4]-R[b][4]));
+const count=()=>R.filter(r=>r[6]).length;
+live.textContent=`${R.length-count()} flagged · ${count()} missed (simulated)`;
+window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R.length,Math.round(n0*(100-caught)/16))), missed=new Set(rank.slice(0,k)), changed=[];
+ R.forEach((r,i)=>{const miss=missed.has(i)?1:0;if(!!r[6]!==!!miss)changed.push(i);r[6]=miss;const c=miss?0xfb7185:0x22d3ee,u=balls[i].userData;
+  balls[i].material.color.set(c);u.halo.material.color.set(c);u.ring.visible=!!miss;
+  const dotEl=document.querySelector(`svg circle[data-i="${i}"]`);if(dotEl)dotEl.setAttribute('fill',miss?'#ff6b7a':'#3ef0cf')});
+ flows.forEach(f=>{const miss=R[f.i][6];f.line.userData.base=miss?.5:.26;f.line.material.opacity=f.line.userData.base;f.line.material.color.set(miss?0xfb7185:0x22d3ee);f.dot.material.color.set(miss?0xffc2cc:0xbdf6ff)});
+ changed.forEach(i=>{const b=balls[i];let t=0;const id=setInterval(()=>{b.scale.setScalar(1+1.4*Math.abs(Math.sin(++t/3)));if(t>28){clearInterval(id);b.scale.setScalar(1)}},60)});
+ live.textContent=`${title}: ${R.length-k} flagged · ${k} missed (was ${before}) · value caught ${caught}% (simulated)`;
+ replayAt=performance.now()};
 </script>
+<style>.tabhide{display:none!important}#wbTabs{grid-column:span 12;display:flex;flex-wrap:wrap;gap:8px}</style>
+<script>
+(() => {
+  const main = document.querySelector('main');
+  const find = (t) => [...main.querySelectorAll(':scope > section')].find((x) => x.querySelector('h2')?.textContent.startsWith(t));
+  const byId = (i) => document.getElementById(i);
+  const TABS = {
+    'Analyse': [byId('flow'), byId('loop'), byId('guide'), byId('analytics'), find('Missed wallets'), find('Transfers'), main.querySelector('.big').closest('section'), byId('gate'), byId('coverage') || find('Coverage'), find('Caught vs escaped')],
+    'Tests': [byId('tests'), byId('ai')],
+    'Run history': [byId('history'), find('Run history\u0000') || find('Detector under test')],
+    'Data': [byId('data')]
+  };
+  const old = [...main.querySelectorAll(':scope > section')].filter((x) => x.querySelector('h2')?.textContent === 'Run history');
+  TABS['Run history'].push(...old);
+  const grouped = Object.values(TABS).flat().filter(Boolean);
+  const bar = document.createElement('div'); bar.id = 'wbTabs';
+  const show = (name) => {
+    grouped.forEach((x) => x.classList.toggle('tabhide', !TABS[name].includes(x)));
+    [...bar.children].forEach((b) => b.classList.toggle('on', b.textContent === name));
+  };
+  Object.keys(TABS).forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => show(n); bar.append(b); });
+  main.querySelector(':scope > .ctl').after(bar);
+  bar.after(byId('flow'), byId('loop'));
+  const tabOf = (node) => Object.keys(TABS).find((n) => TABS[n].includes(node));
+  byId('auto').addEventListener('click', () => show('Analyse'), true);
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const g = b.dataset.go, target = byId(g) || find('Coverage'); if (tabOf(target)) show(tabOf(target));
+  }, true));
+  show('Analyse');
+})();
+</script>
+<style>
+/* bookmark (folder) tabs */
+#wbTabs { gap:4px !important; align-items:flex-end; border-bottom:2px solid #22D3EE; padding:6px 14px 0; margin-bottom:-6px; flex-wrap:nowrap !important; overflow-x:auto; }
+#wbTabs button { border-radius:14px 14px 0 0 !important; border:1px solid rgba(255,255,255,.14) !important; border-bottom:0 !important; background:rgba(255,255,255,.05) !important;
+  color:#8B93A7 !important; padding:10px 22px !important; font-size:14px !important; white-space:nowrap; transform:none !important; box-shadow:none !important; }
+#wbTabs button:hover { color:#E6EAF2 !important; padding-top:13px !important; }
+#wbTabs button.on { background:#22D3EE !important; border-color:#22D3EE !important; color:#070B14 !important; font-weight:600; padding-top:16px !important; padding-bottom:12px !important; }
+</style>
+<style>
+  /* graph and Auto mode side by side, so the live update stays in view */
+  main > #flow { grid-column:span 12; }
+  main > #loop { grid-column:span 12; }
+  @media (min-width:1000px) {
+    main:has(> #loop:not([hidden]):not(.tabhide)) > #flow { grid-column:span 8 !important; }
+    main > #loop:not([hidden]) { grid-column:span 4; align-self:stretch; }
+  }
+  #loop .loop { grid-template-columns:repeat(2,1fr); }
+  #loop #log { max-height:240px; overflow:auto; white-space:pre-wrap; }
+</style>
 </body>
 </html>

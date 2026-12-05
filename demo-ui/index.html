@@ -266,15 +266,13 @@ window.__redmuleLiveData = async function () {
 
 <!-- ================= HEADER + TICKER ================= -->
 <header id="hdr">
-  <a class="brand" href="#hero" aria-label="RedMule home">
+  <a class="brand" href="#landing" aria-label="RedMule home">
     <canvas id="orbLogo" width="160" height="160" aria-hidden="true" style="width:34px;height:34px;border-radius:50%;box-shadow:0 0 16px #3ef0cf77"></canvas>
     <b>RedMule</b><small>v0.1 · Solana devnet</small>
   </a>
   <nav>
-    <a href="#hero"><span>01</span>Graph</a><a href="#flip"><span>02</span>The flip</a><a href="#dev"><span>03</span>Metrics</a>
-    <a href="#insights"><span>04</span>Insights</a><a href="#how"><span>05</span>How it works</a>
-    <a href="#workbench">Workbench</a>
-    <!-- RedMule API hook START --><a href="dashboard.html"><span>06</span>Dashboard</a><!-- RedMule API hook END -->
+    <a href="#workbench"><span>01</span>Workbench</a>
+    <!-- RedMule API hook START --><a href="dashboard.html"><span>02</span>Dashboard</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
   <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">static mode</span><!-- RedMule API hook END -->
@@ -283,18 +281,29 @@ window.__redmuleLiveData = async function () {
 </header>
 <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
 
-<!-- ================= 01 HERO ================= -->
+<!-- ================= LANDING (not a tab) ================= -->
+<section id="landing">
 <section id="hero">
   <div id="graph"></div>
   <div class="hero-copy">
-    <div class="eyebrow">FRAUD DETECTION · HIDDEN EXAM · SOLANA</div>
-    <h1>RedMule</h1>
+    <div class="brandrow"><canvas id="landOrb" width="320" height="320" aria-hidden="true"></canvas><h1>RedMule</h1></div>
     <p class="subhead">Your fraud model scored 100%. Then we gave it an
-      <span class="scribble">exam<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 6.5C18 3.5 36 8.5 54 5.2S86 3 99 6" fill="none" stroke="#FB7185" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>
+      exam
       it hadn't seen.</p>
-    <div class="buildline">Built in 5 hours at the alfrd hackathon, London.</div>
+    <div class="choices">
+      <a class="choice" href="#workbench"><b>Try with our sample dataset <i>→</i></b><span>Prototype workbench · scores are made-up samples</span></a>
+      <button class="choice" type="button" id="ownBtn"><b>Try with your own application <i>→</i></b><span>Connect your detector from Claude Code or Cursor</span></button>
+    </div>
+    <div id="ownPanel" hidden>
+      <ol>
+        <li>Add the RedMule MCP server (you need an API key):<code>claude mcp add redmule -e REDMULE_API_KEY=&lt;key&gt; -- npx -y redmule-mcp</code></li>
+        <li>Ask your coding agent: <em>"Connect my fraud detector to RedMule and run the exam."</em></li>
+        <li>Read the report: what was caught, what slipped through, what to fix.</li>
+      </ol>
+      <p class="small">There is no dataset upload on this website. Your detector connects through the agent.</p>
+    </div>
     <div class="ctas">
-      <a class="btn" href="#flip">See the flip ↓</a>
+      <a class="btn" href="#flip">See the flip →</a>
       <a class="tlink" id="firstTx" href="#" target="_blank" rel="noopener" style="display:none">Open a real transaction ↗</a>
     </div>
   </div>
@@ -313,42 +322,8 @@ window.__redmuleLiveData = async function () {
   </div>
   <div class="figcap"><span id="figText">Fig. 1 — Sample graph.</span> <span id="txChips"></span></div>
 </section>
-<aside id="panel" class="panel-g" aria-label="Wallet details">
-  <button class="sb" id="panelClose" type="button" aria-label="Close panel">Close</button>
-  <div id="panelBody"></div>
-</aside>
-
-<!-- ================= 02 THE FLIP ================= -->
-<section id="flip">
-  <div class="sec-head reveal"><div class="idx">02 / THE FLIP</div><h2>Practice lies. The exam doesn't.</h2></div>
-  <div class="flip" id="flipBody"></div>
-  <p class="foot">* Exam scores are on freshly generated data the model has never seen. Escaped value is the fraud value that went unflagged.</p>
-</section>
-
-<!-- ================= 03 METRICS ================= -->
-<section id="dev">
-  <div class="sec-head reveal"><div class="idx">03 / METRICS</div><h2>For the engineers: the numbers behind the score.</h2></div>
-  <div class="m-top reveal">
-    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
-    <div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms) <span id="formulaCalc" style="color:var(--muted)"></span></div>
-  </div>
-  <div class="kpis reveal" id="tiles"></div>
-  <div class="m-grid reveal" id="mgrid"></div>
-  <p class="foot">* Escape rate is value-weighted. Wallet-level results on the hidden exam, threshold 0.5.</p>
-</section>
-
-<!-- ================= 04 INSIGHTS ================= -->
-<section id="insights" style="min-height:70vh">
-  <div class="sec-head reveal"><div class="idx">04 / INSIGHTS</div><h2>What we'd fix next, in order.</h2></div>
-  <div class="ins reveal">
-    <p class="lede">Each note is generated from where a model actually failed on the exam, not from a template. Coral means fraud got through; amber means it's a caveat worth knowing.</p>
-    <ol class="fix" id="hints"></ol>
-  </div>
-</section>
-
-<!-- ================= 05 HOW IT WORKS ================= -->
-<section id="how" style="min-height:80vh">
-  <div class="sec-head reveal"><div class="idx">05 / HOW IT WORKS</div><h2>Generate. Train. Sit the exam. Read the report.</h2></div>
+  <div class="layer">
+  <div class="sec-head reveal"><div class="idx">HOW IT WORKS</div><h2>Generate. Train. Sit the exam. Read the report.</h2></div>
   <div class="pipe reveal" id="pipe"><div class="line"><i></i></div>
     <div class="step"><div class="n">01</div><b>Generate synthetic data</b><p>Fan-out / fan-in mule rings, plus honest look-alikes: payroll, exchange sweeps, P2P.</p></div>
     <div class="step"><div class="n">02</div><b>Train a detector</b><p>Model A on unrandomised data, Model B on randomised data.</p></div>
@@ -364,11 +339,50 @@ window.__redmuleLiveData = async function () {
   <div class="roadmap reveal"><span class="lbl">ROADMAP</span>
     <span class="c">LiteSVM execution</span><span class="c">Hosted scoring-endpoint harness</span><span class="c">"RedMule Verified" GitHub check</span>
     <span class="c">Public leaderboard</span></div>
+</div>
 </section>
+
+<!-- ================= 01 HERO ================= -->
+
+<aside id="panel" class="panel-g" aria-label="Wallet details">
+  <button class="sb" id="panelClose" type="button" aria-label="Close panel">Close</button>
+  <div id="panelBody"></div>
+</aside>
+
+<!-- ================= 02 THE FLIP ================= -->
+<section id="flip">
+  <div class="sec-head reveal"><div class="idx">THE FLIP</div><h2>Practice lies. The exam doesn't.</h2></div>
+  <div class="flip" id="flipBody"></div>
+  <p class="foot">* Exam scores are on freshly generated data the model has never seen. Escaped value is the fraud value that went unflagged.</p>
+</section>
+
+<!-- ================= 03 METRICS ================= -->
+<section id="dev">
+  <div class="sec-head reveal"><div class="idx">RESULTS</div><h2>For the engineers: the numbers behind the score.</h2></div>
+  <div class="m-top reveal">
+    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
+    <div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms) <span id="formulaCalc" style="color:var(--muted)"></span></div>
+  </div>
+  <div class="kpis reveal" id="tiles"></div>
+  <div class="m-grid reveal" id="mgrid"></div>
+  <p class="foot">* Escape rate is value-weighted. Wallet-level results on the hidden exam, threshold 0.5.</p>
+</section>
+
+<!-- ================= 04 INSIGHTS ================= -->
+<section id="insights" style="min-height:70vh">
+  <div class="sec-head reveal"><div class="idx">INSIGHTS</div><h2>What we'd fix next, in order.</h2></div>
+  <div class="ins reveal">
+    <p class="lede">Each note is generated from where a model actually failed on the exam, not from a template. Coral means fraud got through; amber means it's a caveat worth knowing.</p>
+    <ol class="fix" id="hints"></ol>
+  </div>
+</section>
+
+<!-- ================= 05 HOW IT WORKS ================= -->
+
 
 <!-- ================= 06 WORKBENCH (prototype components) ================= -->
 <section id="workbench">
-  <div class="sec-head"><div class="idx">06 / WORKBENCH · PROTOTYPE</div><h2>Walk through the model, test by test.</h2></div>
+  <div class="sec-head"><div class="idx">WORKBENCH</div><h2>Walk through the model, test by test.</h2></div>
   <iframe id="wbFrame" src="workbench.html" title="Prototype workbench with sample data" scrolling="no" style="display:block;width:100%;height:900px;border:0;color-scheme:normal"></iframe>
   <script>
   (() => {
@@ -1046,6 +1060,152 @@ window.__heroResolve({ build });
     });
     if (!still) requestAnimationFrame(draw);
   })(0);
+})();
+</script>
+<!-- page tabs: one section at a time -->
+<a id="tryOut" href="#landing">Try out ↑</a>
+<style>
+  #landing { padding:0 !important; }
+  body[data-tab="landing"] header nav { visibility:hidden; }
+  .layer { position:relative; max-width:1200px; margin:0 auto; padding:80px 48px; border-top:1px solid var(--line); }
+  .layer-top { min-height:100vh; border-top:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding-top:calc(var(--hdr) + 24px); padding-bottom:48px; }
+  #landOrb { width:150px; height:150px; border-radius:50%; box-shadow:0 0 60px rgba(62,240,207,.35); }
+  .layer-top h1 { font-size:64px; letter-spacing:-.04em; line-height:1.1; margin-top:20px; }
+  .layer-top p { color:var(--muted); margin-top:8px; }
+  .layer-top h2 { font-size:20px; font-weight:500; margin:36px 0 18px; }
+  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,340px)); gap:20px; }
+  .choice { display:block; text-align:left; text-decoration:none; cursor:pointer; padding:24px; border-radius:20px; background:var(--glass); border:1px solid rgba(255,255,255,.14); color:var(--text); font:inherit; transition:transform .2s, border-color .2s; }
+  .choice:hover { transform:translateY(-4px); border-color:var(--cyan); }
+  .choice b { display:block; font-size:17px; margin-bottom:8px; } .choice span { color:var(--muted); font-size:13px; }
+  #ownPanel { max-width:700px; margin-top:20px; text-align:left; padding:20px 24px 20px 40px; border-radius:20px; background:var(--glass); border:1px solid var(--line); }
+  #ownPanel code { display:block; margin:8px 0 12px; padding:10px; border-radius:10px; background:rgba(0,0,0,.35); font:12px var(--mono); overflow-x:auto; }
+  .small { font-size:12px; }
+  #tryOut { position:fixed; right:32px; bottom:32px; z-index:90; display:none; padding:14px 26px; border-radius:999px; background:#E6EAF2; color:#070B14; font:600 15px Inter,system-ui,sans-serif; text-decoration:none; box-shadow:0 12px 34px rgba(0,0,0,.5); }
+  body[data-tab="landing"].scrolled-down #tryOut { display:inline-block; }
+  @media (max-width:760px) { .choices { grid-template-columns:1fr; } }
+</style>
+<script>
+(() => {
+  document.getElementById('ownBtn').addEventListener('click', () => { const p = document.getElementById('ownPanel'); p.hidden = !p.hidden; });
+  addEventListener('scroll', () => document.body.classList.toggle('scrolled-down', scrollY > 400), { passive:true });
+  // large copy of the orb logo
+  const c = document.getElementById('landOrb').getContext('2d'), src = document.getElementById('orbLogo');
+  (function copy() { c.drawImage(src, 0, 0, 320, 320); requestAnimationFrame(copy); })();
+})();
+</script>
+<style>
+  section:not(.tab-on):not(#hero) { display:none !important; }
+  section.tab-on:not(#hero) { min-height:calc(100vh - var(--hdr)) !important; padding-top:calc(var(--hdr) + 40px) !important; }
+  section.tab-on .sec-head { margin-bottom:32px; }
+  header nav a.on { color:var(--muted); border-bottom-color:transparent; }
+  header nav a.tabsel { color:var(--text); border-bottom-color:var(--text); }
+  body:not([data-tab="landing"]) footer { display:none; }
+</style>
+<script>
+(() => {
+  const ids = [...document.querySelectorAll('body section[id]')].map((e) => e.id).filter((i) => i !== 'hero');   // hero lives on the landing page
+  const show = (id) => {
+    if (!ids.includes(id)) id = 'landing';
+    ids.forEach((i) => document.getElementById(i).classList.toggle('tab-on', i === id));
+    document.querySelectorAll('header nav a').forEach((a) => a.classList.toggle('tabsel', a.getAttribute('href') === '#' + id));
+    document.body.dataset.tab = id;
+    history.replaceState(null, '', '#' + id);
+    scrollTo({ top: 0, behavior: 'instant' });
+    requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1), el = document.getElementById(id);
+    if (el && !ids.includes(id)) {   // anchor inside a page: open that page, then scroll to it
+      show(ids.find((i) => document.getElementById(i).contains(el)));
+      setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      return;
+    }
+    show(id);
+  });
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+})();
+</script>
+<style>
+  #landing #hero .hero-copy { overflow-y:auto; max-height:calc(100vh - var(--hdr)); scrollbar-width:none; }
+  .brandrow { display:flex; align-items:center; gap:18px; }
+  #landing #landOrb { width:64px; height:64px; flex:none; box-shadow:0 0 30px rgba(62,240,207,.4); }
+  #landing .brandrow h1 { margin:0; }
+  #landing .choices { grid-template-columns:1fr !important; gap:12px; margin:22px 0 14px; max-width:420px; }
+  #landing .choice { position:relative; overflow:hidden; isolation:isolate; padding:13px 18px; border-radius:16px; border:1px solid rgba(255,255,255,.18);
+    background:linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.03) 55%, rgba(34,211,238,.10));
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -12px 24px rgba(0,0,0,.18), 0 10px 28px rgba(0,0,0,.35);
+    transition:transform .18s, box-shadow .18s, border-color .18s; }
+  #landing .choice::after { content:""; position:absolute; top:0; bottom:0; width:45%; left:-60%; z-index:-1; transform:skewX(-20deg);
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); animation:sheen 4.5s ease-in-out infinite; }
+  #landing .choice + .choice::after { animation-delay:2.2s; }
+  #landing .choice:hover { transform:translateY(-3px) scale(1.015); border-color:var(--cyan); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 14px 34px rgba(0,0,0,.4), 0 0 30px rgba(34,211,238,.38); }
+  #landing .choice:active { transform:translateY(1px) scale(.985); }
+  #landing .choice:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+  #landing .choice b { display:flex; justify-content:space-between; font-size:15px; margin-bottom:3px; }
+  #landing .choice b i { font-style:normal; color:var(--cyan); transition:transform .18s; }
+  #landing .choice:hover b i { transform:translateX(5px); }
+  #landing .choice span { font-size:12px; display:block; }
+  #landing #ownPanel { max-width:420px; margin:0 0 14px; font-size:13px; }
+  @keyframes sheen { 0% { left:-60%; } 40%,100% { left:130%; } }
+  @media (prefers-reduced-motion:reduce) { #landing .choice::after { animation:none; } }
+</style>
+<style>
+  #landing #hero .hero-copy h1 { font-size:clamp(44px,5.2vw,72px); margin-left:0; }
+  #landing #hero .hero-copy .subhead { font-size:17px; margin:18px 0 0; }
+  #landing #hero .hero-copy .buildline { margin-bottom:12px; }
+</style>
+<style>
+  section#landing.tab-on:not(#hero) { padding-top:0 !important; }
+  #landing section#hero { height:100vh; min-height:620px; }
+  #landing #graph { top:var(--hdr); }
+  #landing #hero .hero-copy { top:calc(50% + var(--hdr) / 2); max-height:calc(100vh - var(--hdr) - 16px); }
+</style>
+<style>#landing #landOrb { border-radius:50%; box-shadow:none; }</style>
+<!-- one bookmark bar for everything inside Workbench -->
+<div id="bk" role="tablist"></div>
+<style>
+  #bk { display:none; position:fixed; top:var(--hdr); left:0; right:0; z-index:40; align-items:flex-end; gap:4px; padding:8px 48px 0; overflow-x:auto;
+        background:rgba(7,11,20,.94); backdrop-filter:blur(14px); border-bottom:2px solid #22D3EE; }
+  #bk small { align-self:center; font:10px var(--mono); letter-spacing:.12em; color:var(--dim); margin:0 6px 0 2px; white-space:nowrap; }
+  #bk button { border:1px solid rgba(255,255,255,.14); border-bottom:0; border-radius:12px 12px 0 0; background:rgba(255,255,255,.05); color:#8B93A7; padding:8px 16px; font:13px Inter,system-ui,sans-serif; cursor:pointer; white-space:nowrap; }
+  #bk button:hover { color:#E6EAF2; }
+  #bk button.on { background:#22D3EE; border-color:#22D3EE; color:#070B14; font-weight:600; padding-top:12px; }
+  body.in-bk #bk { display:flex; }
+  body.in-bk section.tab-on:not(#hero) { padding-top:calc(var(--hdr) + 80px) !important; }
+</style>
+<script>
+(() => {
+  const bar = document.getElementById('bk'), frame = document.getElementById('wbFrame');
+  const SAVED = [['flip', 'The flip'], ['dev', 'Results'], ['insights', 'Insights']];
+  const SAMPLE = ['Analyse', 'Tests', 'Run history', 'Data'];
+  let sub = 'Analyse';
+  const label = (t) => { const n = document.createElement('small'); n.textContent = t; bar.append(n); };
+  const button = (text, key, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.key = key; b.onclick = onClick; bar.append(b); };
+  const inner = () => [...(frame.contentDocument?.querySelectorAll('#wbTabs button') || [])];
+  const go = (hash) => { if (location.hash === hash) sync(); else location.hash = hash; };
+  const sync = () => {
+    const tab = document.body.dataset.tab, inside = ['flip', 'dev', 'insights', 'workbench'].includes(tab);
+    document.body.classList.toggle('in-bk', inside);
+    [...bar.querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.key === (tab === 'workbench' ? sub : tab)));
+    if (inside) document.querySelector('header nav a[href="#workbench"]')?.classList.add('tabsel');
+  };
+  SAVED.forEach(([id, text]) => button(text, id, () => go('#' + id)));
+  const gap = document.createElement('small'); gap.textContent = '|'; bar.append(gap);   // separates saved results from the prototype
+  SAMPLE.forEach((name) => button(name, name, () => { sub = name; inner().find((b) => b.textContent === name)?.click(); go('#workbench'); }));
+  const wire = () => {
+    const d = frame.contentDocument, tabs = d?.getElementById('wbTabs');
+    if (!tabs || tabs.dataset.wired) return;
+    tabs.dataset.wired = '1'; tabs.style.display = 'none';
+    new MutationObserver(() => { sub = inner().find((b) => b.classList.contains('on'))?.textContent || sub; sync(); }).observe(tabs, { subtree:true, attributes:true, attributeFilter:['class'] });
+  };
+  frame.addEventListener('load', wire); wire();
+  new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:['data-tab'] });
+  sync();
 })();
 </script>
 </body>
