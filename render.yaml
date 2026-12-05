@@ -1,0 +1,19 @@
+# One-click hosting for the RedMule exam server (free plan).
+# Deploy: https://render.com/deploy?repo=https://github.com/Rylie-KIM/red-ledger-app
+# After deploy, the API key is under the service's Environment tab (REDMULE_API_KEYS).
+# Free instances sleep after ~15 min idle; the first request then takes ~1 min and in-progress exams are lost.
+services:
+  - type: web
+    name: redmule-exam
+    runtime: node
+    plan: free
+    buildCommand: npx -y pnpm@10.28.0 install --frozen-lockfile && npx -y pnpm@10.28.0 --filter @redmule/exam-server build
+    startCommand: node packages/exam-server/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: REDMULE_SECRET_SEED_KEY
+        generateValue: true
+      - key: REDMULE_API_KEYS
+        generateValue: true

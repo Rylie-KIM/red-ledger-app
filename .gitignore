@@ -7,15 +7,24 @@ wallets.json
 
 # generated / local
 node_modules/
+dist/
 data/
+.redmule/
 __pycache__/
+*.pyc
 *.bak
+coverage/
+.DS_Store
+.wrangler/
+detectors/model.json
+detectors/*.pkl
 
 # unrelated starter kit kept locally, not part of RedMule
 alfrd-solana-kit/
 
 # committed on purpose (public devnet data + model output used by demo-ui):
 # results.json, devnet_tx.csv, devnet_scores.csv
+packages/mcp-server/npm/
 
 # python env, trained models, local db
 .venv/
