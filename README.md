@@ -1,5 +1,101 @@
 # RedMule
 
+**A hidden fraud exam your AI can't cram for.**
+
+Track: **Solana — Money That Moves**
+
+## The problem
+
+- **There's no labelled fraud data on Solana.** Real laundering is rare, gets confirmed months later and can't be shared, so ML fraud models have nothing to train on.
+- **Privacy Rings hide amounts.** Helius Privacy Rings went live on mainnet on 10 Nov 2026 and hide transfer amounts. Rules based on amounts can no longer see anything.
+- **AI coding agents overfit tests they can see.** Agents that write fraud rules optimise for passing the visible test suite, not for catching fraud.
+
+## What we built today
+
+- **Synthetic structuring generator** (`ringer.py`): fan-out / fan-in laundering (source → N mules → collector) mixed with honest look-alikes: payroll (fan-out), exchange sweep (fan-in) and peer-to-peer noise.
+- **Private mode** (on by default): amount-based features are withheld from the detector, mirroring Privacy Rings.
+- **Wallet features**: degree, tx counts, wallet age, hop gap, shared funder count, same-second cohort, top-destination share and pass-through ratio (public mode only).
+- **Model A vs Model B** (XGBoost): A is trained on *unrandomised* data with a fixed-timing simulator quirk; B is trained on *randomised* data.
+- **Hidden exam**: drawn from a shifted, harder, randomised generator using a secret seed (`secrets.randbits`) that is fresh every run. Exam labels are never written to disk.
+- **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is still called the "Ringer Score".
+- **Developer metrics** in `results.json`: precision, recall, F1, accuracy, confusion matrix, precision-recall curve, full feature weights, and score histograms by true label.
+- **Insights**: rule-based hints on what to fix next.
+- **A real laundering pattern on Solana devnet** (`fanout.mjs`): 1 source → 12 temporary mule wallets → 1 collector. Model B then scores those wallets (`ringer.py --devnet`).
+- **Demo UI** (`demo-ui/`): a single page that reads `results.json`, `devnet_tx.csv` and `devnet_scores.csv`.
+
+## Results
+
+These numbers come from the committed `results.json` (private mode on). The exam is regenerated with a new secret seed every run, so exam numbers change between runs.
+
+| Model | Practice | Exam | Overfit gap | Escape rate | False alarms | Precision / Recall / F1 (exam) |
+| --- | --- | --- | --- | --- | --- | --- |
+| A: unrandomised training | 100.0 | **0.0** | 100.0 pts | 100% | 0.02% | 0.00 / 0.00 / 0.00 |
+| B: randomised training | 99.8 | **57.5** | 42.4 pts | 42.4% | 0.28% | 1.00 / 0.91 / 0.95 |
+
+- **Model A** looks perfect in practice but catches nothing on the hidden exam (TP 0, FN 4,332). 98.5% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud.
+- **Model B** holds up much better (TP 3,922, FP 12, FN 410). Its top features are `age_seconds` (0.58) and `shared_funder_count` (0.27). There's still a 42-point gap, so there's real work left.
+- Escaped value is in synthetic units: $3,589,116 for Model A and $1,520,799 for Model B.
+
+### Real Solana devnet run
+
+Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`). It flagged **13 of 14** at a score of 0.5 or higher: all 12 mules (0.998) and the collector (0.978). The **source wallet was not flagged** (0.02). Each mule moved 0.002 devnet SOL.
+
+## Solana devnet proof
+
+These are the transactions in `devnet_tx.csv` (1 fan-out with 12 transfers, then 3 fan-in transactions with 4 transfers each):
+
+- Fan-out: https://explorer.solana.com/tx/8fErSqSeXXg5YhiD56RydaRxu9gMUq3sSGTZbdcanLmqTyJveBScppwpvZdN3STQjjJPykA3jh34sgtspKKJLoj?cluster=devnet
+- Fan-in: https://explorer.solana.com/tx/2ejghNPkETkW6KdoxQewVBoCYtMo7FkmLUJ7jAjKFduK7TMWugz8YN9EQt2p1oWe1jG5qwdqFCUyzwdbVrMph5t1?cluster=devnet
+- Fan-in: https://explorer.solana.com/tx/2joKUA1xJuBPSZ5D3HzBTVbY7fCdx4KQkiU1Kh9Je8EdHgSJ4eZQGAuQL7zKTtrm8k2NaQ7D9GzmvvWQgbs48T4m?cluster=devnet
+- Fan-in: https://explorer.solana.com/tx/4YwBy4GMArPVhVYMXLievLF5FpU5yKkZPnbe8n5GUp24o7x4mTGXGpQbmJtzyVzy4rkZ829t1c9be3yrfXmWcz8h?cluster=devnet
+
+## How to run
+
+```bash
+npm install
+pip install -r requirements.txt
+node setup.mjs                          # creates devnet test wallets in wallets.json (gitignored) and requests an airdrop
+node fanout.mjs                         # real devnet run: 1 -> 12 mules -> 1 collector, writes devnet_tx.csv
+python ringer.py --devnet devnet_tx.csv # Model B scores the devnet wallets, writes devnet_scores.csv
+python ringer.py                        # Model A vs B, practice vs hidden exam, writes results.json
+python -m http.server 8000              # then open http://localhost:8000/demo-ui/
+```
+
+Add `--public` to `ringer.py` to make amounts visible (private mode off).
+
+## What is mocked / not built yet
+
+- **The exam runs locally** inside `ringer.py`. In production it would run on a remote server the agent can't read, and today's local version doesn't give that protection.
+- **Roadmap, not built:** MCP server for Claude Code / Cursor, remote exam server, cheat scanner, company schema mapping, extra fraud types (new-sender, address poisoning, post-drain dispersal and others), Upbit replay, `focus_from_exam` targeted data generation, and a GitHub "RedMule Verified" check.
+- The generator builds transactions in memory (it doesn't run them on LiteSVM). Only the 12-mule demo pattern ran on-chain, on devnet.
+- `pay.mjs` / `guard.mjs` are a separate invoice-payment guard experiment. Its risk scorer is a keyword placeholder, not the trained model.
+
+## Safety
+
+- Devnet and test SOL only. `fanout.mjs` checks the genesis hash and refuses to run on mainnet.
+- Mule and collector keys are generated in memory for each run and never written to disk. The source key comes from `wallets.json`, which is gitignored and must never be committed.
+- All training and exam data is synthetic.
+- Attack patterns follow public FATF typologies only.
+
+## Who did what
+
+- **Hein**: ML (generator, features, Model A/B, hidden exam, scoring, metrics) and the Solana devnet run
+- **TODO: [Teammate 2 name]**: TODO: role
+- **TODO: [Teammate 3 name]**: TODO: role
+
+## What existed before 10:00
+
+Only the README spec, which is kept below under "Vision / roadmap". All code was written today.
+
+Libraries used: [@solana/web3.js](https://github.com/solana-labs/solana-web3.js), [xgboost](https://xgboost.ai), [pandas](https://pandas.pydata.org), [numpy](https://numpy.org), [Three.js](https://threejs.org) (via 3d-force-graph) and [Chart.js](https://www.chartjs.org).
+
+---
+
+## Vision / roadmap
+
+> Below is the original build spec. It describes the full product vision. Most of it is **not built yet**; see "What is mocked / not built yet" above.
+
+
 **Find the fraud your detector misses, then generate the training data to fix it.**
 
 RedMule is an MCP server for Solana and crypto security developers: the people at wallets, exchanges and payment apps who build and maintain fraud detection. It tests their existing detector (an ML model, rules, or both) against a hidden exam, shows which types of fraud it misses, and generates labelled training data aimed at exactly those gaps.
@@ -8,7 +104,7 @@ RedMule is an MCP server for Solana and crypto security developers: the people a
 
 ---
 
-## Contents
+### Contents
 
 1. [The core loop](#1-the-core-loop)
 2. [Who it's for](#2-who-its-for)
@@ -34,7 +130,7 @@ RedMule is an MCP server for Solana and crypto security developers: the people a
 
 ---
 
-## 1. The core loop
+### 1. The core loop
 
 1. **Test:** run the team's current detector against RedMule's hidden exam, which covers many fraud types.
 2. **Diagnose:** get a **coverage map** of how well it catches each fraud type. A detector might be strong on routing fraud (one wallet fans out to thousands to hide where the money ends up) but weak on new-sender fraud or address poisoning.
@@ -45,7 +141,7 @@ RedMule is an MCP server for Solana and crypto security developers: the people a
 
 **Hackathon must-haves:** the `exam` tool returns a per-fraud-type coverage map, and `generate_training_data` accepts `focus_from_exam`. Together they are the core loop; everything else supports them.
 
-### Example coverage map (illustrative numbers)
+#### Example coverage map (illustrative numbers)
 
 | Fraud type | Caught | False alarms | What RedMule does next |
 | --- | --- | --- | --- |
@@ -57,7 +153,7 @@ RedMule is an MCP server for Solana and crypto security developers: the people a
 
 ---
 
-## 2. Who it's for
+### 2. Who it's for
 
 Our users are **security developers in the Solana ecosystem and at multi-chain wallets**. Everything in the product, the data and the pitch should speak to a security developer first. The company names below are examples of the kind of team we're targeting, not customers.
 
@@ -80,7 +176,7 @@ The developer is the user. Their security or compliance lead signs off the launc
 
 ---
 
-## 3. The problem
+### 3. The problem
 
 Security developers on Solana can't prove their fraud detection works.
 
@@ -90,7 +186,7 @@ Security developers on Solana can't prove their fraud detection works.
 
 ---
 
-## 4. Design facts everyone builds around
+### 4. Design facts everyone builds around
 
 | Fact | What it means for the build |
 | --- | --- |
@@ -102,7 +198,7 @@ Security developers on Solana can't prove their fraud detection works.
 
 ---
 
-## 5. Architecture
+### 5. Architecture
 
 Training and practice run on the developer's machine. The exam is generated and scored on a remote server that the coding agent can't read. **Exam labels never leave the server.**
 
@@ -137,7 +233,7 @@ Training and practice run on the developer's machine. The exam is generated and 
 
 ---
 
-## 6. Repository layout
+### 6. Repository layout
 
 ```
 redmule/
@@ -170,7 +266,7 @@ Conventions:
 
 ---
 
-## 7. Getting started
+### 7. Getting started
 
 > These are the target commands once the repo is scaffolded. Keep them working.
 
@@ -226,11 +322,11 @@ claude mcp add redmule -- node packages/mcp-server/dist/index.js
 
 ---
 
-## 8. Scenario generator
+### 8. Scenario generator
 
 The generator produces a labelled mix of fraud and honest traffic from a seed, then executes it as real SPL token transfers on a local Solana runtime. The recorded transaction log is the dataset, so the data really comes from Solana execution.
 
-### 8.1 Attack patterns (routing family, from public FATF typologies)
+#### 8.1 Attack patterns (routing family, from public FATF typologies)
 
 | Key | Shape | Key parameters |
 | --- | --- | --- |
@@ -247,7 +343,7 @@ The generator produces a labelled mix of fraud and honest traffic from a seed, t
 | `camouflage` | Hides the pattern inside high volumes of honest traffic |
 | `verified_source` | The source is a verified (compromised or rented) account |
 
-### 8.2 Fraud types beyond routing
+#### 8.2 Fraud types beyond routing
 
 A detector that is great at routing can still miss these. They all use plain token transfers and timing.
 
@@ -264,7 +360,7 @@ Out of scope: fraud that needs malicious signature approvals (for example wallet
 
 For `address_poisoning`, generate lookalike addresses by grinding keypairs whose base58 address shares the first and last few characters with the target (keep the match short, for example 3+3 characters, so grinding stays fast).
 
-### 8.3 Honest traffic (this is what stops "flag everything")
+#### 8.3 Honest traffic (this is what stops "flag everything")
 
 | Key | Looks like |
 | --- | --- |
@@ -275,15 +371,15 @@ For `address_poisoning`, generate lookalike addresses by grinding keypairs whose
 | `p2p` | Ordinary peer-to-peer payments (background noise) |
 | `honest_swap`, `honest_offramp` | Normal users swapping or cashing out, so cash-outs alone aren't a giveaway |
 
-### 8.4 Instant liquidation
+#### 8.4 Instant liquidation
 
 Every fraud scenario ends with a cash-out. Seconds after the last payment lands, the collector sends to a simulated **swap**, **off-ramp** or **bridge** wallet (local wallets with role `cashout`). The cash-out delay is randomised from under a second to a few minutes, with a heavy weight on the fast end.
 
-### 8.5 KYC mix
+#### 8.5 KYC mix
 
 Each wallet gets `kyc_status` ∈ `verified | basic | none`. Mules and collectors skew to `none`, a realistic share of honest wallets are `none` too, and `verified_source` attacks start from a verified account. The KYC share is a generator parameter so companies can match their own user base.
 
-### 8.6 Randomisation and difficulty
+#### 8.6 Randomisation and difficulty
 
 Every parameter is drawn from a distribution, never fixed: amounts, hop counts, wallet ages, timing gaps, funding sources, fee payers and token decimals. This stops models learning simulator quirks such as "all fraud wallets were created in the same second".
 
@@ -297,18 +393,18 @@ Starting defaults (tune freely, but keep the exam range outside the training ran
 | Fraud share of traffic | 20% | 10% | 5% | 1–5% |
 | Modifiers | None | `camouflage` | All | All, plus combinations unseen in training |
 
-### 8.7 Private mode
+#### 8.7 Private mode
 
 Private mode mirrors the default Privacy Ring: amounts are encrypted, wallets are visible. The `amount` field (and any amount-derived feature) is withheld from everything the detector sees; sender, receiver and timing stay. The server still knows amounts for scoring.
 
-### 8.8 Execution
+#### 8.8 Execution
 
 - Run on **LiteSVM** (in-process, fastest) by default, or `solana-test-validator`. **Not devnet**: airdrop limits make thousands of transfers impractical.
 - Mint a throwaway SPL token per run, generate keypairs in memory, and pack several transfers per transaction for speed.
 - Timestamps are simulated (warp the clock or assign jittered timestamps to each transfer) so a "6-hour" scenario doesn't take 6 hours.
 - **Fallback** if execution is too slow: generate the transaction graph in memory and execute only the demo scenario on-chain. Mark such datasets `executed: false` in `manifest.json`.
 
-### 8.9 Generator config
+#### 8.9 Generator config
 
 ```ts
 // packages/shared/src/generator.ts
@@ -336,13 +432,13 @@ type GenerateConfig = {
 
 ---
 
-## 9. Data format
+### 9. Data format
 
 This is RedMule's internal format. When a company has a schema mapping (section 14), everything is converted to their format on export, and their detector's outputs are converted back for scoring.
 
 Every dataset is a folder containing Parquet and CSV versions of each table, plus `manifest.json` (seed, config, generator version, `executed`, private mode). **Exam data never includes `labels`.**
 
-### `transactions`
+#### `transactions`
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -355,7 +451,7 @@ Every dataset is a folder containing Parquet and CSV versions of each table, plu
 | `mint` | string | Throwaway token mint for this run |
 | `fee_payer` | string | Can differ from sender |
 
-### `wallet_features`
+#### `wallet_features`
 
 Precomputed so teams can train XGBoost in minutes. Computed by `packages/generator/src/features` (the same code runs on the exam server, over the data released so far).
 
@@ -374,7 +470,7 @@ Precomputed so teams can train XGBoost in minutes. Computed by `packages/generat
 | `cashout_type` | `swap`, `offramp`, `bridge`, or null if the wallet never sent to a cash-out wallet |
 | `seconds_to_cashout` | Time from the wallet's last incoming payment to its cash-out, or null |
 
-### `labels` (training and practice only)
+#### `labels` (training and practice only)
 
 | Column | Notes |
 | --- | --- |
@@ -390,7 +486,7 @@ Labelling rules:
 - `victim` wallets are `is_fraud = 0`; flagging them counts as a false alarm.
 - `cashout` wallets (simulated swap, off-ramp and bridge services) are `is_fraud = 0` and **excluded from scoring**, like real DEX and bridge addresses.
 
-### `scenarios` (training and practice only)
+#### `scenarios` (training and practice only)
 
 | Column | Notes |
 | --- | --- |
@@ -401,7 +497,7 @@ Labelling rules:
 
 ---
 
-## 10. Detector contract
+### 10. Detector contract
 
 RedMule never imports the team's detector. It runs it as a command, so any language or model works (XGBoost, a GNN, a rules engine, an agent's code).
 
@@ -425,7 +521,7 @@ RedMule never imports the team's detector. It runs it as a command, so any langu
 
 ---
 
-## 11. Exam server and anti-gaming
+### 11. Exam server and anti-gaming
 
 The exam only means something if the model or agent under test can't see, memorise or brute-force it.
 
@@ -440,7 +536,7 @@ The exam only means something if the model or agent under test can't see, memori
 | Look ahead in the streamed data | The server releases chunk *k + 1* only after predictions for chunk *k* are submitted |
 | Train on the unlabelled exam data | Each exam is single-use and deleted after scoring |
 
-### 11.1 API
+#### 11.1 API
 
 All endpoints take `Authorization: Bearer <REDMULE_API_KEY>`.
 
@@ -460,7 +556,7 @@ Defaults: streaming exams use **20 chunks**, a **10-minute** time limit and **3 
 
 **Hackathon shortcut:** one Express app on a small cloud box is enough. It just needs to be somewhere the coding agent can't read. For local development it can run on localhost, but the demo must point at the remote instance.
 
-### 11.2 Cheat scanner
+#### 11.2 Cheat scanner
 
 Pattern matching (enough for the hackathon) over the submitted detector source for:
 - any mint or wallet address that appeared in practice datasets (the server keeps a list per API key),
@@ -472,9 +568,9 @@ Findings are reported with file and line. An LLM review pass is a stretch goal.
 
 ---
 
-## 12. Scoring and the coverage map
+### 12. Scoring and the coverage map
 
-### 12.1 Metrics
+#### 12.1 Metrics
 
 | Metric | Definition |
 | --- | --- |
@@ -485,7 +581,7 @@ Findings are reported with file and line. An LLM review pass is a stretch goal.
 
 In streaming mode, a scenario is **caught** if any attacker wallet in it is flagged in a chunk that ends before the scenario's `cashout_time`.
 
-### 12.2 RedMule Score
+#### 12.2 RedMule Score
 
 ```
 RedMule Score = 100 × (1 − E) × (1 − F)
@@ -495,7 +591,7 @@ Flagging everything gives F ≈ 1, so the score collapses. Flagging nothing give
 
 **RedMule Verified (proposal):** score ≥ 80 in private, streaming mode; overfit gap < 10 points; no cheat-scanner findings. Thresholds are open for the team to tune. Batch-mode scores never count towards Verified.
 
-### 12.3 Coverage map (must-have)
+#### 12.3 Coverage map (must-have)
 
 The report includes one row per fraud type present in the exam:
 
@@ -522,7 +618,7 @@ The report includes one row per fraud type present in the exam:
 
 No per-wallet results, ever.
 
-### 12.4 Improvement insights (`get_insights`)
+#### 12.4 Improvement insights (`get_insights`)
 
 - **Where it failed:** escape rate by pattern, by cash-out speed and by KYC status (for example "72% of escapes cashed out within 30 seconds").
 - **Which features work best:** the server trains its own reference model on the exam data and reports which features best separated fraud from honest traffic.
@@ -532,7 +628,7 @@ No per-wallet results, ever.
 
 ---
 
-## 13. MCP tools
+### 13. MCP tools
 
 TypeScript MCP SDK. Training and practice run locally; exam, scanner and insights call the exam server.
 
@@ -558,7 +654,7 @@ Tool descriptions matter: the coding agent chooses tools from them. Keep each de
 
 ---
 
-## 14. Company schema mapping
+### 14. Company schema mapping
 
 Every company stores transactions differently, and their detector expects its own inputs and outputs. RedMule adapts to them.
 
@@ -593,7 +689,7 @@ Example `redmule.schema.json`:
 
 ---
 
-## 15. Safety guardrails
+### 15. Safety guardrails
 
 RedMule must not work as a real laundering tool. These are **build requirements**, and they go on a pitch slide because judges will ask.
 
@@ -611,7 +707,7 @@ Write a unit test that the mainnet lock refuses a mainnet RPC URL; it's also a d
 
 ---
 
-## 16. Data sources and real-world showcase
+### 16. Data sources and real-world showcase
 
 Our generator is the main data source. Public datasets are for warm-up and benchmarking only. **None is Solana-native**, and we found no public labelled Solana laundering dataset (do a final check before saying so on stage).
 
@@ -623,7 +719,7 @@ Our generator is the main data source. Public datasets are for warm-up and bench
 
 Pitch line: well-labelled data exists for banks and Bitcoin, but not for Solana.
 
-### Real showcase: the Upbit hot-wallet hack (27 Nov 2025)
+#### Real showcase: the Upbit hot-wallet hack (27 Nov 2025)
 
 - About $36M of Solana-based assets were drained from Upbit's Solana hot wallet across many tokens. A tracing firm reported following funds through over 100 exploiter addresses on Solana.
 - On-chain analysis reported the funds were swapped to USDC and bridged to Ethereum. Secondary reports say funds moved between fresh wallets fast enough to get past a mixer's banned-wallet check (verify before using).
@@ -640,7 +736,7 @@ Pitch line: well-labelled data exists for banks and Bitcoin, but not for Solana.
 
 ---
 
-## 17. Build plan
+### 17. Build plan
 
 Five workstreams run in parallel once sections 8–10 are agreed. Each can also be handed to its own Devin session; paste the relevant sections of this README into the session prompt.
 
@@ -652,7 +748,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 | 4 | Detectors and showcase | Naive rules detector; XGBoost trained on unrandomised data (overfits); XGBoost on randomised data; gap-targeted retrain; Upbit importer | Generator output | |
 | 5 | Demo UI and video | Graph view, score panel, coverage map view, escaped counter, ElevenLabs voice, n8n report, recorded footage | Everything above | |
 
-### Order of work
+#### Order of work
 
 1. **Hour 1, whole team:** agree pattern keys, data format and detector contract (sections 8–10). Freeze `packages/shared`.
 2. **Thin slice:** generator end to end for `fan_out_fan_in` + `payroll` → features → export → XGBoost → `practice_eval`. Everything else builds on this.
@@ -662,7 +758,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 6. Showcase importer (or reconstruction), UI, then record the runs.
 7. Record the video, then stretch goals.
 
-### Definition of done for the demo
+#### Definition of done for the demo
 
 - [ ] One command in Claude Code generates training data on a local runtime
 - [ ] `exam` returns a RedMule Score **and a per-fraud-type coverage map**
@@ -674,7 +770,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 - [ ] The mainnet lock refuses a mainnet RPC (test plus slide)
 - [ ] The 2-minute video is recorded with a backup run
 
-### Stretch goals
+#### Stretch goals
 
 - Stretch fraud types (`rug_pull_exit`, `sybil_farming`, `wash_trading`)
 - GNN baseline
@@ -686,7 +782,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 
 ---
 
-## 18. Demo and 2-minute video
+### 18. Demo and 2-minute video
 
 **Message:** a test you can see lies. RedMule's hidden exam shows exactly where your detector is blind, then generates the data to fix it.
 
@@ -708,9 +804,9 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 
 ---
 
-## 19. Risks, open questions and judge Q&A
+### 19. Risks, open questions and judge Q&A
 
-### Risks
+#### Risks
 
 | Risk | Mitigation |
 | --- | --- |
@@ -720,14 +816,14 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 | Synthetic data looks unrealistic | Upbit replay; real mainnet honest traffic as a stretch goal |
 | Judges see it as a laundering tool | Guardrails slide, mainnet lock shown live |
 
-### Open questions
+#### Open questions
 
 - Is RedMule the final name?
 - Does Helius offer a devnet Privacy Ring or SDK we could test against?
 - Where will the exam server be hosted?
 - How do we deliver RedMule Verified: a GitHub check, a signed report, or both?
 
-### Judge Q&A
+#### Judge Q&A
 
 - **"Isn't this a guide to laundering?"** The patterns are public FATF guidance. RedMule is locked to a local runtime with a throwaway token, and its output tells defenders what they missed.
 - **"Why not just use Chainalysis?"** They screen wallets for known bad actors. We test whether your own rules and models work, before launch, on data that doesn't exist anywhere else. They could plug into us.
@@ -737,7 +833,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 
 ---
 
-## 20. Glossary
+### 20. Glossary
 
 | Term | Meaning |
 | --- | --- |
@@ -754,7 +850,7 @@ Five workstreams run in parallel once sections 8–10 are agreed. Each can also 
 
 ---
 
-## 21. Sources
+### 21. Sources
 
 - Helius, Solana Privacy Rings announcement: https://www.helius.dev/blog/solana-privacy-rings
 - IBM AMLworld data: https://github.com/IBM/AML-Data · paper: https://arxiv.org/abs/2306.16424
