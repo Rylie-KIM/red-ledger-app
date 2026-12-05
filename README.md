@@ -271,6 +271,8 @@ Real output from `node mcp-server/test-client.mjs`. The absolute path is shorten
 ```
 
 
+> **Going live:** see [DEPLOY.md](DEPLOY.md). [![Deploy exam server to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Rylie-KIM/red-ledger-app)
+
 ## Product server: test *your* detector (packages/)
 
 `ringer.py` above proves the idea on RedMule's own Model A/B. The `packages/` workspace is the product: it tests **a team's own detector**, whatever it is, against a hidden exam on a remote server, and hands back training matched to how that detector works.
