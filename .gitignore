@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+.redmule/
+.env
+*.keypair.json
+__pycache__/
+*.pyc
+detectors/model.json
+detectors/*.pkl
+coverage/
+.DS_Store
