@@ -5,7 +5,7 @@
   "description": "Hidden fraud exam for Solana and crypto fraud detectors: finds the fraud types your detector misses and generates training data for them.",
   "version": "0.1.0",
   "repository": { "url": "https://github.com/Rylie-KIM/red-ledger-app", "source": "github" },
-  "websiteUrl": "https://redmule.pages.dev",
+  "websiteUrl": "https://redmule.euanb08.workers.dev",
   "packages": [
     {
       "registryType": "npm",

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RedMule — the fraud exam your AI can't cram for</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6EAF2' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='3.5' cy='12' r='2'/%3E%3Ccircle cx='20.5' cy='12' r='2'/%3E%3Cpath d='M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7'/%3E%3C/svg%3E">
+<link rel="alternate" type="application/json" title="RedMule MCP server" href="/.well-known/mcp.json">
+<meta name="mcp-server" content="npx -y redmule-mcp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -216,6 +218,12 @@ window.__redmuleLiveData = async function () {
   .step p { color:var(--muted); font-size:14px; max-width:28ch; }
   .roadmap { margin-top:64px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .roadmap .lbl { font:500 11px var(--mono); letter-spacing:.1em; color:var(--amber); margin-right:8px; }
+  .agent { margin-top:48px; padding:24px; border:1px solid var(--line); border-radius:12px; }
+  .agent h3 { margin:0 0 8px; font:600 18px Inter,sans-serif; }
+  .agent p { color:var(--muted); max-width:72ch; }
+  .agent pre { margin:12px 0; padding:14px 16px; background:rgba(255,255,255,.04); border-radius:8px; font:400 13px var(--mono); overflow-x:auto; }
+  .agent a { color:var(--text); }
+  .agent .small { font-size:13px; }
   .roadmap span.c { font:400 12px var(--mono); color:var(--muted); border:1px solid var(--line); padding:6px 12px; border-radius:999px; }
 
   /* ================= footer ================= */
@@ -270,7 +278,8 @@ window.__redmuleLiveData = async function () {
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
   <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">Static files</span><!-- RedMule API hook END -->
-  <a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app/tree/hein" target="_blank" rel="noopener">GitHub ↗</a>
+  <a class="ghost" href="#agent">Use with your agent</a>
+  <a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app" target="_blank" rel="noopener">GitHub ↗</a>
 </header>
 <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
 
@@ -346,15 +355,21 @@ window.__redmuleLiveData = async function () {
     <div class="step"><div class="n">03</div><b>Hidden exam, new every run</b><p>A shifted, harder generator with a secret seed. Labels never touch disk.</p></div>
     <div class="step"><div class="n">04</div><b>Read the report</b><p>Value-weighted score, overfit gap, and what to fix first.</p></div>
   </div>
+  <div class="agent reveal" id="agent">
+    <h3>Test your own detector from Claude Code or Cursor</h3>
+    <p>RedMule is an MCP server. Your coding agent wraps your detector in a small adapter, sits a hidden exam on RedMule's remote exam server, and gets back what slipped through, plus training data matched to how your detector works (ML model, graph model or rules).</p>
+    <pre>claude mcp add redmule -e REDMULE_API_KEY=&lt;key&gt; -- npx -y redmule-mcp</pre>
+    <p class="small">Then ask: <i>"Connect my fraud detector to RedMule and run the exam."</i> · <a href="/llms.txt">llms.txt</a> · <a href="/.well-known/mcp.json">MCP manifest</a> · <a href="https://github.com/Rylie-KIM/red-ledger-app#test-your-own-detector-redmule-mcp-typescript-packages" target="_blank" rel="noopener">Docs ↗</a></p>
+  </div>
   <div class="roadmap reveal"><span class="lbl">ROADMAP</span>
-    <span class="c">MCP server for Claude Code / Cursor</span><span class="c">Remote exam server</span><span class="c">Cheat scanner</span>
-    <span class="c">More fraud types</span><span class="c">Company schema mapping</span></div>
+    <span class="c">LiteSVM execution</span><span class="c">Hosted scoring-endpoint harness</span><span class="c">"RedMule Verified" GitHub check</span>
+    <span class="c">Public leaderboard</span></div>
 </section>
 
 <!-- ================= FOOTER ================= -->
 <footer>
   <div class="label">RedMule · v0.1</div>
-  <p>Synthetic data, generated locally. The exam runs locally today; in production it runs on a server your coding agent can't read. Graph shows real Solana devnet transactions, test SOL only.</p>
+  <p>Synthetic data, generated locally. Through the MCP, the hidden exam runs on a remote server your coding agent can't read; the charts above come from the local <code>ringer.py</code> run. Graph shows real Solana devnet transactions, test SOL only.</p>
 </footer>
 
 <script>

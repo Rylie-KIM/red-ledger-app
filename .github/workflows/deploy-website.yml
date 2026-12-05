@@ -1,4 +1,4 @@
-# Deploys website/ to Cloudflare Pages (project "redmule" → https://redmule.pages.dev).
+# Deploys website/ to Cloudflare Pages (project "redmule" → https://redmule.euanb08.workers.dev).
 # One-time setup: add repo secrets CLOUDFLARE_API_TOKEN (permission: Cloudflare Pages Edit)
 # and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions.
 name: Deploy website
@@ -26,7 +26,7 @@ jobs:
         with: { node-version: 22 }
       - name: Keep the MCP manifest on the site in sync
         if: steps.gate.outputs.go == 'true'
-        run: mkdir -p website/.well-known && cp server.json website/.well-known/mcp.json
+        run: mkdir -p website/.well-known demo-ui/.well-known && cp server.json website/.well-known/mcp.json && cp server.json demo-ui/.well-known/mcp.json
       - name: Create the Pages project if it doesn't exist
         if: steps.gate.outputs.go == 'true'
         run: npx -y wrangler@4 pages project create redmule --production-branch=main || true
