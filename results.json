@@ -1,0 +1,478 @@
+{
+  "private_mode": true,
+  "models": {
+    "A": {
+      "name": "A: trained on unrandomised data",
+      "practice": 100.0,
+      "exam": 0.0,
+      "escape_rate": 1.0,
+      "false_alarm_rate": 0.0002,
+      "overfit_gap": 100.0,
+      "escaped_value": 3589116.09,
+      "top_features": [
+        "age_seconds",
+        "in_degree",
+        "same_second_cohort"
+      ],
+      "hints": [
+        "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.4986,
+      "confusion": {
+        "tp": 0,
+        "fp": 1,
+        "tn": 4308,
+        "fn": 4332
+      },
+      "pr_curve": [
+        {
+          "threshold": 0.025,
+          "precision": 0.2667,
+          "recall": 0.0009
+        },
+        {
+          "threshold": 0.075,
+          "precision": 0.2667,
+          "recall": 0.0009
+        },
+        {
+          "threshold": 0.125,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.175,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.225,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.275,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.325,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.375,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.425,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.475,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.525,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.575,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.625,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.675,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.725,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.775,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.825,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.875,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.925,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.975,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "feature_importance": [
+        {
+          "feature": "age_seconds",
+          "weight": 0.985
+        },
+        {
+          "feature": "in_degree",
+          "weight": 0.0114
+        },
+        {
+          "feature": "same_second_cohort",
+          "weight": 0.0029
+        },
+        {
+          "feature": "top_dest_share",
+          "weight": 0.0003
+        },
+        {
+          "feature": "shared_funder_count",
+          "weight": 0.0002
+        },
+        {
+          "feature": "median_hop_gap_s",
+          "weight": 0.0001
+        },
+        {
+          "feature": "out_degree",
+          "weight": 0.0
+        },
+        {
+          "feature": "tx_in_count",
+          "weight": 0.0
+        },
+        {
+          "feature": "tx_out_count",
+          "weight": 0.0
+        }
+      ],
+      "score_hist": {
+        "bins": [
+          0.0,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8,
+          0.85,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "fraud": [
+          4328,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "honest": [
+          4298,
+          2,
+          0,
+          5,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "B": {
+      "name": "B: trained on randomised data",
+      "practice": 99.8,
+      "exam": 57.5,
+      "escape_rate": 0.424,
+      "false_alarm_rate": 0.0028,
+      "overfit_gap": 42.4,
+      "escaped_value": 1520798.97,
+      "top_features": [
+        "age_seconds",
+        "shared_funder_count",
+        "tx_in_count"
+      ],
+      "hints": [
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "precision": 0.9969,
+      "recall": 0.9054,
+      "f1": 0.9489,
+      "accuracy": 0.9512,
+      "confusion": {
+        "tp": 3922,
+        "fp": 12,
+        "tn": 4297,
+        "fn": 410
+      },
+      "pr_curve": [
+        {
+          "threshold": 0.025,
+          "precision": 0.9902,
+          "recall": 0.9783
+        },
+        {
+          "threshold": 0.075,
+          "precision": 0.9929,
+          "recall": 0.9688
+        },
+        {
+          "threshold": 0.125,
+          "precision": 0.995,
+          "recall": 0.9626
+        },
+        {
+          "threshold": 0.175,
+          "precision": 0.9954,
+          "recall": 0.9418
+        },
+        {
+          "threshold": 0.225,
+          "precision": 0.9956,
+          "recall": 0.9335
+        },
+        {
+          "threshold": 0.275,
+          "precision": 0.9957,
+          "recall": 0.9174
+        },
+        {
+          "threshold": 0.325,
+          "precision": 0.9962,
+          "recall": 0.9144
+        },
+        {
+          "threshold": 0.375,
+          "precision": 0.9967,
+          "recall": 0.9104
+        },
+        {
+          "threshold": 0.425,
+          "precision": 0.9967,
+          "recall": 0.9077
+        },
+        {
+          "threshold": 0.475,
+          "precision": 0.9967,
+          "recall": 0.9058
+        },
+        {
+          "threshold": 0.525,
+          "precision": 0.9969,
+          "recall": 0.9037
+        },
+        {
+          "threshold": 0.575,
+          "precision": 0.9972,
+          "recall": 0.9035
+        },
+        {
+          "threshold": 0.625,
+          "precision": 0.9974,
+          "recall": 0.9019
+        },
+        {
+          "threshold": 0.675,
+          "precision": 0.9974,
+          "recall": 0.8984
+        },
+        {
+          "threshold": 0.725,
+          "precision": 0.9977,
+          "recall": 0.8915
+        },
+        {
+          "threshold": 0.775,
+          "precision": 0.9982,
+          "recall": 0.8853
+        },
+        {
+          "threshold": 0.825,
+          "precision": 0.9984,
+          "recall": 0.8691
+        },
+        {
+          "threshold": 0.875,
+          "precision": 0.9984,
+          "recall": 0.8513
+        },
+        {
+          "threshold": 0.925,
+          "precision": 0.9983,
+          "recall": 0.8093
+        },
+        {
+          "threshold": 0.975,
+          "precision": 0.9989,
+          "recall": 0.6392
+        }
+      ],
+      "feature_importance": [
+        {
+          "feature": "age_seconds",
+          "weight": 0.577
+        },
+        {
+          "feature": "shared_funder_count",
+          "weight": 0.2667
+        },
+        {
+          "feature": "tx_in_count",
+          "weight": 0.0728
+        },
+        {
+          "feature": "top_dest_share",
+          "weight": 0.0423
+        },
+        {
+          "feature": "median_hop_gap_s",
+          "weight": 0.0229
+        },
+        {
+          "feature": "out_degree",
+          "weight": 0.0117
+        },
+        {
+          "feature": "in_degree",
+          "weight": 0.0029
+        },
+        {
+          "feature": "same_second_cohort",
+          "weight": 0.0028
+        },
+        {
+          "feature": "tx_out_count",
+          "weight": 0.0009
+        }
+      ],
+      "score_hist": {
+        "bins": [
+          0.0,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8,
+          0.85,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "fraud": [
+          114,
+          41,
+          23,
+          83,
+          85,
+          22,
+          14,
+          11,
+          8,
+          9,
+          8,
+          2,
+          19,
+          8,
+          39,
+          47,
+          68,
+          89,
+          532,
+          3110
+        ],
+        "honest": [
+          4274,
+          7,
+          9,
+          1,
+          1,
+          1,
+          1,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          5
+        ]
+      }
+    }
+  }
+}
