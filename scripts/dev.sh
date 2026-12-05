@@ -9,6 +9,10 @@ export EXAM_SERVER_URL="${EXAM_SERVER_URL:-http://localhost:8001}"
 export EXAM_DEMO_KEY="${EXAM_DEMO_KEY:-rm_demo_keane_payments}"
 export EXAM_API_KEYS="${EXAM_API_KEYS:-$EXAM_DEMO_KEY}"
 export WORKSPACE_API_KEY="${WORKSPACE_API_KEY:-ws_demo_keane_payments}"
+if [ "${FRESH:-0}" = "1" ]; then   # fresh, empty workspace (new data/models dirs; nothing deleted)
+  TS=$(date +%H%M%S); export REDMULE_DATA_DIR="data/fresh-$TS" REDMULE_MODELS_DIR="models/fresh-$TS"
+  echo "Fresh workspace: $REDMULE_DATA_DIR"
+fi
 export EXAM_RATE_LIMIT_PER_HOUR="${DEV_EXAM_RATE_LIMIT_PER_HOUR:-30}"   # demo setting; product default is 3
 "$PY" -m uvicorn backend.exam_server.app:app --host 127.0.0.1 --port 8001 --log-level warning & EXAM_PID=$!
 "$PY" -m uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 --log-level warning & API_PID=$!
