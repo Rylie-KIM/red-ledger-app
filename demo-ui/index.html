@@ -303,7 +303,6 @@ window.__redmuleLiveData = async function () {
       <p class="small">There is no dataset upload on this website. Your detector connects through the agent.</p>
     </div>
     <div class="ctas">
-      <a class="btn" href="#flip">See the flip →</a>
       <a class="tlink" id="firstTx" href="#" target="_blank" rel="noopener" style="display:none">Open a real transaction ↗</a>
     </div>
   </div>
@@ -1184,7 +1183,7 @@ window.__heroResolve({ build });
 <script>
 (() => {
   const bar = document.getElementById('bk'), frame = document.getElementById('wbFrame');
-  const SAVED = [['flip', 'The flip']];
+  const SAVED = [];
   const SAMPLE = ['Analyse', 'Tests', 'Run history', 'Data'];
   let sub = 'Analyse';
   const label = (t) => { const n = document.createElement('small'); n.textContent = t; bar.append(n); };
@@ -1198,7 +1197,6 @@ window.__heroResolve({ build });
     if (inside) document.querySelector('header nav a[href="#workbench"]')?.classList.add('tabsel');
   };
   SAVED.forEach(([id, text]) => button(text, id, () => go('#' + id)));
-  const gap = document.createElement('small'); gap.textContent = '|'; bar.append(gap);   // separates saved results from the prototype
   SAMPLE.forEach((name) => button(name, name, () => { sub = name; inner().find((b) => b.textContent === name)?.click(); go('#workbench'); }));
   const wire = () => {
     const d = frame.contentDocument, tabs = d?.getElementById('wbTabs');

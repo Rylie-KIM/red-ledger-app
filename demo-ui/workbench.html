@@ -184,7 +184,7 @@ pre{background:rgba(0,0,0,.25)}
     <text x="592" y="74">swap</text><text x="592" y="154">off-ramp</text><text x="592" y="234">bridge</text>
     <text x="250" y="295">all 78 receivers</text>
   </svg>
-  <div class="mono"><span class="up">● flagged before cash-out</span> &nbsp; <span class="bad">● missed</span></div>
+  <div class="mono"><span class="up">● flagged</span> &nbsp; <span class="bad">● missed</span></div>
 </section>
 
 <section class="s5" id="analytics">
@@ -486,7 +486,7 @@ function drawRuns(){const list=$('#hList');list.replaceChildren();$('#hCount').t
   d.append(node('p',`Model ${r.model}, threshold ${r.th}`,'mono dim'),c,all,pr);list.append(d)})}
 function saveRun(title,process){const m=values(), t=results();
  runs.push({time:new Date().toLocaleTimeString(),title,model:M[model].name,th:th.toFixed(2),passed:t.filter(x=>x.pass).length,caught:m.caught,fa:m.fa,tests:t.map(({id,test,result,pass})=>({id,test,result,pass})),process});
- window.flowUpdate?.(title,m.caught);
+ window.realRun?.(title);
  runs=runs.slice(-30);try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e){}drawRuns()}
 $('#hOpen').onclick=()=>$$('#hList details').forEach(d=>d.open=true);
 $('#hClose').onclick=()=>$$('#hList details').forEach(d=>d.open=false);
@@ -567,7 +567,7 @@ const bar=document.createElement('div');bar.className='cam';Object.keys(VIEWS).f
 let replayAt=null; play.onclick=()=>replayAt=performance.now();
 const ray=new THREE.Raycaster(), m=new THREE.Vector2(); ray.params.Line.threshold=.12; let hot=null;
 const pick=e=>{const b=gl.domElement.getBoundingClientRect();m.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(m,cam);const h=ray.intersectObjects(hits,false);return(h.find(x=>x.object.userData.node!==undefined)||h[0])?.object};
-const nodeText=n=>{if(n==='v')return 'CSjH…Rem7\nvictim, 78 receivers, verified KYC';const r=R[n];return `${r[0]}${r[6]?'  MISSED (sample)':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}`};
+const nodeText=n=>{if(n==='v')return 'CSjH…Rem7\nvictim, 78 receivers, verified KYC';const r=R[n];return `${r[0]}${r[6]?'  MISSED':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}`};
 const cool=()=>{if(hot){hot.material.opacity=hot.userData.base;hot=null}tip.style.display='none'};
 gl.domElement.addEventListener('pointermove',e=>{cool();const o=pick(e);gl.domElement.style.cursor=o?'crosshair':'grab';if(!o)return;
  if(o.userData.node!==undefined)tip.textContent=nodeText(o.userData.node);else{hot=o;o.material.opacity=1;tip.textContent=explain(o.userData.i,o.userData.hop)}
@@ -588,15 +588,13 @@ $('h2',flow).textContent='Wallet flow, 78 receivers (hover a line, drag to rotat
 const live=document.createElement('div');live.className='mono';live.style.cssText='position:absolute;left:14px;top:12px;font-size:12px;padding:8px 12px;border-radius:10px;background:rgba(7,11,20,.8);border:1px solid rgba(255,255,255,.14);pointer-events:none';box.append(live);
 const n0=R.filter(r=>r[6]).length, rank=R.map((r,i)=>i).sort((a,b)=>(R[b][6]-R[a][6])||(R[a][4]-R[b][4]));
 const count=()=>R.filter(r=>r[6]).length;
-live.textContent=`${R.length-count()} flagged · ${count()} missed (simulated)`;
-window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R.length,Math.round(n0*(100-caught)/16))), missed=new Set(rank.slice(0,k)), changed=[];
- R.forEach((r,i)=>{const miss=missed.has(i)?1:0;if(!!r[6]!==!!miss)changed.push(i);r[6]=miss;const c=miss?0xfb7185:0x22d3ee,u=balls[i].userData;
-  balls[i].material.color.set(c);u.halo.material.color.set(c);u.ring.visible=!!miss;
-  const dotEl=document.querySelector(`svg circle[data-i="${i}"]`);if(dotEl)dotEl.setAttribute('fill',miss?'#ff6b7a':'#3ef0cf')});
- flows.forEach(f=>{const miss=R[f.i][6];f.line.userData.base=miss?.5:.26;f.line.material.opacity=f.line.userData.base;f.line.material.color.set(miss?0xfb7185:0x22d3ee);f.dot.material.color.set(miss?0xffc2cc:0xbdf6ff)});
- changed.forEach(i=>{const b=balls[i];let t=0;const id=setInterval(()=>{b.scale.setScalar(1+1.4*Math.abs(Math.sin(++t/3)));if(t>28){clearInterval(id);b.scale.setScalar(1)}},60)});
- live.textContent=`${title}: ${R.length-k} flagged · ${k} missed (was ${before}) · value caught ${caught}% (simulated)`;
- replayAt=performance.now()};
+
+const paint=(missed)=>{R.forEach((r,i)=>{const miss=missed?missed[i]:0;r[6]=miss;const c=!missed?0x94a3b8:miss?0xfb7185:0x22d3ee,u=balls[i].userData;
+  balls[i].material.color.set(c);u.halo.material.color.set(c);u.ring.visible=!!miss});
+ flows.forEach(f=>{const miss=R[f.i][6],c=!missed?0x64748b:miss?0xfb7185:0x22d3ee;f.line.userData.base=miss?.5:.26;f.line.material.opacity=f.line.userData.base;f.line.material.color.set(c);f.dot.material.color.set(!missed?0xcbd5e1:miss?0xffc2cc:0xbdf6ff)})};
+let ran=false; paint(null); live.textContent='Not run yet: flagged – · missed –';
+window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed); ran=true; const k=count();
+ live.textContent=`${title}: ${R.length-k} flagged · ${k} missed (was ${before})`; replayAt=performance.now()};
 </script>
 <style>
   #real { grid-column:span 12; }
@@ -609,33 +607,30 @@ window.flowUpdate=(title,caught)=>{const before=count(), k=Math.max(0,Math.min(R
 <script>
 (() => {
   const sec = document.createElement('section'); sec.id = 'real';
-  sec.innerHTML = '<h2>Hidden exam results: fan-out / peel chain (saved run)</h2><p id="realPick"></p><div id="realBody" class="dim">Loading results.json…</div>';
+  sec.innerHTML = '<h2>Results on the sample data (case T01)</h2><p class="dim" id="realMeta">Not run yet. Press Run exam or Auto mode.</p><div class="cards"></div><div class="cols"></div>';
   document.getElementById('loop').after(sec);
-  const pct = (x) => (x * 100).toFixed(1) + '%';
-  const meter = (x) => `<div class="meter"><i style="width:${Math.max(0, Math.min(100, x * 100))}%"></i></div>`;
+  const NAMES = ['Wallets caught', 'Wallets missed', 'False alarms', 'Precision', 'Recall', 'F1', 'False-alarm rate', 'Fraud value escaped'];
+  const draw = (v) => { sec.querySelector('.cards').innerHTML = NAMES.map((n, i) => `<div class="card2"><span>${n}</span><b>${v ? v[i] : '–'}</b></div>`).join(''); };
   const tbl = (head, rows) => `<div class="scroll"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const load = async () => { for (const u of ['../results.json', 'results.json']) { try { const r = await fetch(u, { cache:'no-store' }); if (r.ok) return await r.json(); } catch (e) {} } return null; };
-  load().then((res) => {
-    const body = sec.querySelector('#realBody');
-    if (!res?.models) { body.textContent = 'results.json was not found, so there are no results to show.'; return; }
-    body.classList.remove('dim');
-    const draw = (key) => {
-      const m = res.models[key], c = m.confusion;
-      [...sec.querySelectorAll('#realPick button')].forEach((b) => b.classList.toggle('on', b.dataset.k === key));
-      body.innerHTML = `<p class="dim">${esc(m.name)} · mean of ${m.n_exams} fresh hidden exams</p>
-        <div class="cards">${[['RedMule Score', m.exam], ['Practice score', m.practice], ['Precision', pct(m.precision)], ['Recall', pct(m.recall)], ['F1', m.f1.toFixed(3)], ['Escape rate', pct(m.escape_rate)], ['False alarms', pct(m.false_alarm_rate)], ['Fraud value escaped', '$' + Math.round(m.escaped_value).toLocaleString('en-US')]]
-          .map(([t, v]) => `<div class="card2"><span>${t}</span><b>${v}</b></div>`).join('')}</div>
-        <div class="cols">
-          <div><h3>Coverage by pattern</h3>${tbl(['Pattern', 'Wallets', 'Caught', ''], m.coverage.map((r) => [esc(r.pattern.replace(/_/g, ' ')), r.wallets.toLocaleString(), pct(r.caught), meter(r.caught)]))}</div>
-          <div><h3>Confusion matrix (wallets)</h3>${tbl(['', 'Flagged', 'Not flagged'], [['Fraud', c.tp.toLocaleString(), c.fn.toLocaleString()], ['Honest', c.fp.toLocaleString(), c.tn.toLocaleString()]])}</div>
-          <div><h3>What the model relies on</h3>${tbl(['Feature', 'Weight', ''], m.feature_importance.slice(0, 5).map((f) => [esc(f.feature), pct(f.weight), meter(f.weight)]))}</div>
-          <div><h3>What to fix next</h3>${m.hints.length ? '<ul>' + m.hints.map((h) => `<li>${esc(h)}</li>`).join('') + '</ul>' : '<p class="dim">No hints for this model.</p>'}</div>
-        </div>`;
-    };
-    Object.keys(res.models).forEach((k) => { const b = document.createElement('button'); b.textContent = 'Model ' + k; b.dataset.k = k; b.onclick = () => draw(k); sec.querySelector('#realPick').append(b, ' '); });
-    draw(res.models.B ? 'B' : Object.keys(res.models)[0]);
-  });
+  const matrix = (c) => { sec.querySelector('.cols').innerHTML = `<div><h3>Confusion matrix (wallets)</h3>${tbl(['', 'Flagged', 'Not flagged'], [['Fraud', c ? c[0] : '–', c ? c[1] : '–'], ['Honest', c ? c[2] : '–', c ? c[3] : '–']])}</div>`; };
+  draw(null); matrix(null);
+  const data = fetch('sample_scores.json', { cache:'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const pct = (a, b) => (b ? (100 * a / b).toFixed(1) + '%' : '–');
+  window.realRun = async (title) => {
+    const S = await data;
+    if (!S) { sec.querySelector('#realMeta').textContent = 'sample_scores.json was not found.'; return; }
+    const m = S.models[model], flag = m.scores.map((x) => x >= th);
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    S.fraud.forEach((y, i) => { if (y) flag[i] ? tp++ : fn++; else flag[i] ? fp++ : tn++; });
+    // the 78 receivers in the graph, matched by the first and last four characters of the address
+    const missed = R.map((r) => { const [h, t] = r[0].split('…'); const i = S.wallets.findIndex((w) => w.startsWith(h) && w.endsWith(t)); return i >= 0 && !flag[i] ? 1 : 0; });
+    const escaped = R.reduce((a, r, i) => a + (missed[i] ? r[2] : 0), 0), total = R.reduce((a, r) => a + r[2], 0);
+    const prec = tp / (tp + fp || 1), rec = tp / (tp + fn || 1);
+    draw([tp, fn, fp, pct(tp, tp + fp), pct(tp, tp + fn), tp ? (2 * prec * rec / (prec + rec)).toFixed(3) : '0.000', pct(fp, fp + tn), `${escaped.toFixed(2)} <small>of ${total.toFixed(2)} tokens</small>`]);
+    matrix([tp, fn, fp, tn]);
+    sec.querySelector('#realMeta').textContent = `${title} · model ${M[model].name} (${m.rows ? 'trained on ' + m.rows.toLocaleString() + ' wallets, ' + m.trained_on : m.trained_on}) · threshold ${th.toFixed(2)} · ${S.fraud.length} test wallets · synthetic data · escaped value covers the 78 receivers in the graph`;
+    window.flowUpdate?.(title, missed);
+  };
 })();
 </script>
 <style>.tabhide{display:none!important}#wbTabs{grid-column:span 12;display:flex;flex-wrap:wrap;gap:8px}</style>
