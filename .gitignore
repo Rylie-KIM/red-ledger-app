@@ -3,6 +3,7 @@ wallets.json
 *.keypair.json
 .env
 .env.*
+!.env.example
 
 # generated / local
 node_modules/
@@ -15,3 +16,9 @@ alfrd-solana-kit/
 
 # committed on purpose (public devnet data + model output used by demo-ui):
 # results.json, devnet_tx.csv, devnet_scores.csv
+
+# python env, trained models, local db
+.venv/
+models/
+*.db
+.pytest_cache/
