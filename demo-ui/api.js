@@ -1,9 +1,11 @@
 // RedMule workspace API client. GET helpers return null on failure so static mode keeps working;
-// POST helpers throw an Error carrying the server's detail message.
+// POST helpers throw an Error carrying the server's detail message (plus status / retryAfter).
 (function () {
   const BASE = location.origin;
   // Demo auth only: the workspace key is a local demo value, not a secret.
   const DEFAULT_KEY = 'ws_demo_keane_payments';
+  const TIMEOUT_MS = 8000;
+  const HEALTH_TIMEOUT_MS = 2000;
   const key = () => {
     try { return localStorage.getItem('redmule_key') || DEFAULT_KEY; } catch { return DEFAULT_KEY; }
   };
@@ -14,47 +16,48 @@
   };
   const canFetch = () => /^https?:$/.test(location.protocol);
 
+  async function timedFetch(url, opts, ms) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      return await fetch(url, { ...opts, signal: ctl.signal });
+    } catch (e) {
+      if (ctl.signal.aborted) {
+        const err = new Error('timed out after ' + Math.round(ms / 1000) + 's');
+        err.timeout = true;
+        throw err;
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   let availablePromise = null;
   let lastHealth = null;
-
-  function available() {
-    if (!availablePromise) {
-      availablePromise = (async () => {
-        if (!canFetch()) return false;
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 1500);
-        try {
-          const r = await fetch(BASE + '/api/health', { cache: 'no-store', signal: ctl.signal });
-          if (!r.ok) return false;
-          const j = await r.json();
-          lastHealth = j;
-          return !!(j && j.ok === true);
-        } catch {
-          return false;
-        } finally {
-          clearTimeout(timer);
-        }
-      })();
-    }
-    return availablePromise;
-  }
 
   async function health() {
     if (!canFetch()) return null;
     try {
-      const r = await fetch(BASE + '/api/health', { cache: 'no-store' });
+      const r = await timedFetch(BASE + '/api/health', { cache: 'no-store' }, HEALTH_TIMEOUT_MS);
       if (!r.ok) return null;
-      lastHealth = await r.json();
-      return lastHealth;
+      const j = await r.json();
+      lastHealth = j;
+      return j;
     } catch {
       return null;
     }
   }
 
+  function available() {
+    if (!availablePromise) availablePromise = health().then((j) => !!(j && j.ok === true));
+    return availablePromise;
+  }
+
   async function get(path) {
     if (!canFetch()) return null;
     try {
-      const r = await fetch(BASE + path, { cache: 'no-store', headers: headers(false) });
+      const r = await timedFetch(BASE + path, { cache: 'no-store', headers: headers(false) }, TIMEOUT_MS);
       if (!r.ok) return null;
       return await r.json();
     } catch {
@@ -66,6 +69,7 @@
     const d = j && j.detail;
     if (typeof d === 'string') return d;
     if (Array.isArray(d)) return d.map((e) => (e && (e.msg || JSON.stringify(e))) || String(e)).join('; ');
+    if (d && typeof d.detail === 'string') return d.detail;
     if (d && Array.isArray(d.errors)) {
       const known = Array.isArray(d.known_fields) ? ' (known fields: ' + d.known_fields.join(', ') + ')' : '';
       return d.errors.map(String).join('; ') + known;
@@ -74,11 +78,25 @@
     return 'Request failed (HTTP ' + status + ')';
   }
 
+  function retryAfterOf(j, r) {
+    const cands = [j && j.retry_after, j && j.detail && j.detail.retry_after, r.headers.get('Retry-After')];
+    for (const c of cands) {
+      const n = Number(c);
+      if (c != null && c !== '' && isFinite(n)) return Math.max(0, Math.ceil(n));
+    }
+    return null;
+  }
+
   async function post(path, body) {
     let r;
     try {
-      r = await fetch(BASE + path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) });
+      r = await timedFetch(BASE + path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) }, TIMEOUT_MS);
     } catch (e) {
+      if (e && e.timeout) {
+        const err = new Error('No response ' + e.message + '; the server may still finish the request.');
+        err.timeout = true;
+        throw err;
+      }
       throw new Error('Workspace API unreachable at ' + BASE + ' (start the backend: make dev)');
     }
     let j = null;
@@ -86,6 +104,8 @@
     if (!r.ok) {
       const err = new Error((r.status ? r.status + ': ' : '') + detailOf(j, r.status));
       err.status = r.status;
+      err.detail = detailOf(j, r.status);
+      err.retryAfter = retryAfterOf(j, r);
       throw err;
     }
     return j;
@@ -93,6 +113,7 @@
 
   window.RedMuleAPI = {
     base: BASE,
+    timeoutMs: TIMEOUT_MS,
     available,
     health,
     lastHealth: () => lastHealth,

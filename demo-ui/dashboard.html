@@ -34,6 +34,12 @@
   .pill.up { color:var(--green); border-color:rgba(20,241,149,.35); } .pill.up::before { background:var(--green); box-shadow:0 0 8px var(--green); }
   .pill.down { color:var(--red); border-color:rgba(255,77,109,.35); } .pill.down::before { background:var(--red); }
   .spacer { flex:1; }
+  .api-badge { font:500 11px var(--mono); letter-spacing:.04em; padding:5px 10px; border-radius:999px; border:1px solid var(--line); color:#8A8C9E; }
+  .api-badge.live { color:#14F195; border-color:rgba(20,241,149,.4); background:rgba(20,241,149,.08); }
+  .notice { margin-top:8px; font:500 12px var(--mono); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,181,71,.4); background:rgba(255,181,71,.08); color:var(--amber); }
+  .notice:empty { display:none; }
+  .ttd { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .ttd:empty { display:none; }
   .ghost { font-size:12px; text-decoration:none; color:var(--text); border:1px solid var(--line); padding:6px 12px; border-radius:8px; }
   .ghost:hover { border-color:rgba(255,255,255,.25); }
 
@@ -126,7 +132,7 @@
   <div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="3.5" cy="12" r="2"/><circle cx="20.5" cy="12" r="2"/><path d="M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7"/></svg></span>
     <span id="wsName">Keane Payments</span> · RedMule workspace<small>developer dashboard</small></div>
   <span class="spacer"></span>
-  <span class="pill" id="apiPill">API: checking…</span>
+  <span class="api-badge" id="apiPill">checking…</span>
   <span class="pill" id="examPill" hidden>Exam server</span>
   <a class="ghost" href="index.html">← Story view</a>
 </header>
@@ -155,6 +161,7 @@
         <span class="na" id="actionNote"></span>
       </div>
       <div class="err" id="actionErr"></div>
+      <div class="notice" id="actionNotice"></div>
     </section>
 
     <div class="grid">
@@ -180,6 +187,7 @@
         <section class="card">
           <div class="h"><span class="label">Pattern coverage</span><span class="sub" id="covSub"></span></div>
           <div class="cov" id="cov"></div>
+          <div class="ttd" id="ttd"></div>
         </section>
         <section class="card">
           <div class="h"><span class="label">Insights</span><span class="sub" id="insSub"></span></div>
@@ -236,10 +244,34 @@
     const all = ['#btnExam', '#btnGen', '#btnTrain'].map((s) => $(s));
     btn.classList.add('busy');
     all.forEach((b) => (b.disabled = true));
-    $('#actionErr').textContent = '';
+    clearInterval(retryTimer); $('#actionErr').textContent = ''; $('#actionNotice').textContent = '';
     try { return await fn(); }
-    catch (e) { $('#actionErr').textContent = e && e.message ? e.message : String(e); return null; }
+    catch (e) { showError(e); return null; }
     finally { btn.classList.remove('busy'); all.forEach((b) => (b.disabled = false)); syncButtons(); refreshHealth(); }
+  }
+
+  let retryTimer = null;
+  function showError(e) {
+    const st = e && e.status, detail = (e && (e.detail || e.message)) || String(e);
+    clearInterval(retryTimer);
+    if (st === 409 || st === 410) {
+      $('#actionNotice').textContent = `Exam no longer valid (${st}): ${detail}. Each hidden exam is single-use: run a new one.`;
+    } else if (st === 429) {
+      let left = num(e.retryAfter) ? e.retryAfter : null;
+      const draw = () => {
+        $('#actionNotice').textContent = `Exam rate limit reached (429): ${detail}.` +
+          (left != null ? ` Retry in ${left}s.` : ' Retry later.');
+      };
+      draw();
+      if (left != null) retryTimer = setInterval(() => {
+        left = Math.max(0, left - 1); draw();
+        if (!left) { clearInterval(retryTimer); $('#actionNotice').textContent = 'Rate limit window passed: you can run the exam again.'; }
+      }, 1000);
+    } else if (e && e.timeout) {
+      $('#actionNotice').textContent = detail + ' Watching for the result…';
+    } else {
+      $('#actionErr').textContent = e && e.message ? e.message : String(e);
+    }
   }
 
   function syncButtons() {
@@ -256,8 +288,8 @@
   async function refreshHealth() {
     const h = await API.health();
     const pill = $('#apiPill'), ex = $('#examPill');
-    if (!h || h.ok !== true) { pill.className = 'pill down'; pill.textContent = 'API: down'; ex.hidden = true; return false; }
-    pill.className = 'pill up'; pill.textContent = 'API: live';
+    if (!h || h.ok !== true) { pill.className = 'api-badge'; pill.textContent = 'static mode'; ex.hidden = true; return false; }
+    pill.className = 'api-badge live'; pill.textContent = '● API connected';
     if (h.workspace) $('#wsName').textContent = h.workspace;
     ex.hidden = false;
     ex.className = 'pill ' + (h.exam_server === 'up' ? 'up' : 'down');
@@ -269,17 +301,25 @@
   async function loadModels(select) {
     const list = await API.models();
     if (!Array.isArray(list)) return;
-    const sig = JSON.stringify(list.map((m) => [m.model_name, m.practice_score]));
+    const sig = JSON.stringify(list.map((m) => [m.model_id, m.model_name, m.practice_score]));
     if (sig === modelsSig && !select) return;
     modelsSig = sig;
     models = list;
     const sel = $('#model'), prev = select || sel.value;
-    sel.innerHTML = list.map((m) => `<option value="${esc(m.model_name)}">${esc(m.model_name)}${num(m.practice_score) ? ' · practice ' + m.practice_score.toFixed(1) : ''}</option>`).join('')
+    sel.innerHTML = list.map((m) => `<option value="${esc(m.model_name)}">${m.model_id != null ? '#' + esc(m.model_id) + ' · ' : ''}${esc(m.model_name)}${num(m.practice_score) ? ' · practice ' + m.practice_score.toFixed(1) : ''}</option>`).join('')
       || '<option value="">No models</option>';
     const names = list.map((m) => m.model_name);
     sel.value = names.includes(prev) ? prev : names.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : (names[0] || '');
     syncButtons();
   }
+
+  const selectedModel = () => models.find((m) => m.model_name === $('#model').value) || null;
+  const fmtDur = (sec) => {
+    if (!num(sec)) return '—';
+    const a = Math.abs(sec);
+    const t = a >= 3600 ? (a / 3600).toFixed(1) + ' h' : a >= 60 ? (a / 60).toFixed(1) + ' min' : a.toFixed(0) + ' s';
+    return sec < 0 ? '-' + t : t;
+  };
 
   function nextModelName(base) {
     const root = base.replace(/-v\d+$/, '');
@@ -352,15 +392,36 @@
     const weakest = rows.length ? rows.reduce((a, b) => (b.caught < a.caught ? b : a)) : null;
     $('#cov').innerHTML = cov.coverage.map((c) => {
       const weak = weakest && c === weakest && c.caught < 1;
-      const caught = num(c.caught) ? Math.max(0, Math.min(1, c.caught)) : 0;
+      const caughtFrac = num(c.caught_pct) ? c.caught_pct / 100 : c.caught;
+      const caught = num(caughtFrac) ? Math.max(0, Math.min(1, caughtFrac)) : 0;
       const escv = num(c.escaped_value_share) ? Math.max(0, Math.min(1, c.escaped_value_share)) : 0;
       return `<div class="cov-row ${weak ? 'weak' : ''}">
         <div class="cov-name"><span>${esc(prettyPattern(c.pattern))} ${weak ? '<span class="tag">· WEAKEST</span>' : ''}</span>
           <small>${num(c.wallets) ? c.wallets.toLocaleString('en-US') + ' wallets' : ''}</small></div>
-        <div class="bar"><span>caught</span><div class="track"><div class="fill ${weak ? 'r' : 'g'}" style="width:${(caught * 100).toFixed(1)}%"></div></div><b>${pct(c.caught, 0)}</b></div>
+        <div class="bar"><span>caught</span><div class="track"><div class="fill ${weak ? 'r' : 'g'}" style="width:${(caught * 100).toFixed(1)}%"></div></div><b>${num(c.caught_pct) ? c.caught_pct.toFixed(1) + '%' : pct(c.caught, 0)}</b></div>
         <div class="bar"><span>value escaped</span><div class="track"><div class="fill r" style="width:${(escv * 100).toFixed(1)}%"></div></div><b>${pct(c.escaped_value_share, 0)}</b></div>
       </div>`;
     }).join('');
+  }
+
+  let ttdRunId = null;
+  function renderTtd(run) {
+    const t = run && run.time_to_detect;
+    if (!t || typeof t !== 'object' || (!num(t.median_seconds_before_cashout) && !num(t.caught_before_cashout_share))) { $('#ttd').innerHTML = ''; return; }
+    const med = t.median_seconds_before_cashout;
+    $('#ttd').innerHTML = `<div class="label" style="margin-bottom:6px">Time to detect · run #${esc(run.run_id ?? run.id ?? '')}</div>
+      <dl class="kv">
+        <dt>median lead before cash-out</dt><dd>${num(med) ? fmtDur(med) : 'n/a (none caught)'}</dd>
+        <dt>caught before cash-out</dt><dd>${pct(t.caught_before_cashout_share)}</dd>
+      </dl>`;
+  }
+  async function loadTtd(runId, report) {
+    if (report && report.time_to_detect) { ttdRunId = runId; renderTtd(report); return; }
+    if (runId == null) { renderTtd(null); return; }
+    if (runId === ttdRunId) return;
+    const r = await API.run(runId);
+    ttdRunId = runId;
+    renderTtd(r ? { run_id: runId, ...r } : null);
   }
 
   function renderInsights(ins) {
@@ -378,22 +439,49 @@
   async function loadCoverageInsights() {
     const [cov, ins] = await Promise.all([API.coverageLatest(), API.insightsLatest()]);
     renderCoverage(cov); renderInsights(ins);
+    const rid = (cov && cov.run_id) ?? (ins && ins.run_id) ?? null;
+    loadTtd(rid);
   }
 
   // ---------------- actions ----------------
   $('#model').addEventListener('change', syncButtons);
 
   $('#btnExam').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const m = selectedModel();
     const model_name = $('#model').value;
-    $('#actionNote').textContent = `Running hidden exam for ${model_name}…`;
+    const body = m && m.model_id != null ? { model_id: m.model_id } : { model_name };
+    $('#actionNote').textContent = `Running hidden exam for ${m && m.model_id != null ? '#' + m.model_id + ' ' : ''}${model_name}…`;
+    const before = runs.length ? runs[0].id : null;
     try {
-      const r = await API.examRun({ model_name });
+      const r = await API.examRun(body);
       freshRunId = r && r.run_id;
       $('#actionNote').textContent = r && num(r.redmule_score) ? `Run #${r.run_id}: RedMule Score ${r.redmule_score.toFixed(1)}` : 'Exam finished';
+      if (r && r.run_id != null) { ttdRunId = null; renderTtd(r); ttdRunId = r.time_to_detect ? r.run_id : null; }
       await Promise.all([loadRuns(), loadCoverageInsights()]);
-    } catch (err) { $('#actionNote').textContent = ''; throw err; }
+    } catch (err) {
+      $('#actionNote').textContent = '';
+      if (err && err.timeout) watchForRun(before);
+      throw err;
+    }
     refreshHealth();
   }));
+
+  function watchForRun(before) {
+    let tries = 0;
+    const t = setInterval(async () => {
+      tries++;
+      const changed = await loadRuns();
+      const newest = runs.length ? runs[0].id : null;
+      if ((changed && newest !== before) || tries >= 30) {
+        clearInterval(t);
+        if (newest !== before) {
+          $('#actionNotice').textContent = '';
+          $('#actionNote').textContent = `Run #${newest}: RedMule Score ${fix(runs[0].redmule_score)}`;
+          loadCoverageInsights();
+        }
+      }
+    }, 3000);
+  }
 
   $('#btnGen').addEventListener('click', (e) => busy(e.currentTarget, async () => {
     const latest = runs.length ? runs[0].id : null;
@@ -422,6 +510,7 @@
       <dl class="kv" style="margin-top:12px">
         <dt>dataset</dt><dd>#${esc(r.dataset_id)}</dd>
         <dt>wallets</dt><dd>${num(r.wallets) ? r.wallets.toLocaleString('en-US') : esc(r.wallets)}</dd>
+        ${num(r.rows) ? `<dt>rows</dt><dd>${r.rows.toLocaleString('en-US')}</dd>` : ''}
         <dt>scenarios</dt><dd>${esc(r.scenarios)}</dd>
         <dt>fraud share</dt><dd>${pct(r.fraud_share)}</dd>
         <dt>file</dt><dd>${esc(r.path)}</dd>
@@ -443,7 +532,7 @@
 
   function renderTrain(r) {
     if (!r) return;
-    $('#trainSub').textContent = r.model_name || '';
+    $('#trainSub').textContent = (r.model_id != null ? '#' + r.model_id + ' · ' : '') + (r.model_name || '');
     const fi = Array.isArray(r.feature_importance) ? r.feature_importance.slice(0, 6) : [];
     const max = fi.reduce((m, f) => Math.max(m, num(f.weight) ? f.weight : 0), 0) || 1;
     $('#trainOut').className = '';
@@ -504,7 +593,7 @@
     $('#offBase').textContent = API ? API.base : location.origin;
     const up = API && (await API.available()) && (await refreshHealth());
     if (!up) {
-      $('#apiPill').className = 'pill down'; $('#apiPill').textContent = 'API: down';
+      $('#apiPill').className = 'api-badge'; $('#apiPill').textContent = 'static mode';
       $('#offline').hidden = false; $('#app').hidden = true; return;
     }
     $('#offline').hidden = true; $('#app').hidden = false;

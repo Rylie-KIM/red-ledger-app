@@ -18,21 +18,21 @@
 <script>
 window.__redmuleLiveData = async function () {
   const badge = document.getElementById('apiBadge');
-  const setBadge = (live) => { if (badge) { badge.textContent = live ? 'Live API' : 'Static files'; badge.classList.toggle('live', live); } };
+  const setBadge = (live) => { if (badge) { badge.textContent = live ? '● API connected' : 'static mode'; badge.classList.toggle('live', live); } };
   if (!window.RedMuleAPI || !(await window.RedMuleAPI.available())) { setBadge(false); return null; }
+  setBadge(true);
   const [summary, devnet] = await Promise.all([window.RedMuleAPI.summary(), window.RedMuleAPI.devnetLatest()]);
   const str = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, v == null ? '' : String(v)]));
   const results = summary && summary.models ? summary : null;
   const tx = devnet && Array.isArray(devnet.transactions) && devnet.transactions.length ? devnet.transactions.map(str) : null;
   const scores = devnet && Array.isArray(devnet.scores) && devnet.scores.length
     ? devnet.scores.map((r) => ({ wallet: String(r.wallet), fraud_score: String(r.fraud_score) })) : null;
-  if (!results && !tx && !scores) { setBadge(false); return null; }
-  setBadge(true);
+  if (!results && !tx && !scores) return null;
   return [results, tx, scores];
 };
 </script>
 <style>
-  .api-badge { font:500 10px 'JetBrains Mono',monospace; letter-spacing:.06em; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); color:#94A3B8; }
+  .api-badge { font:500 10px 'JetBrains Mono',monospace; letter-spacing:.06em; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); color:#8A8C9E; }
   .api-badge.live { color:#14F195; border-color:rgba(20,241,149,.4); background:rgba(20,241,149,.08); }
 </style>
 <!-- RedMule API hook END -->
@@ -269,7 +269,7 @@ window.__redmuleLiveData = async function () {
     <!-- RedMule API hook START --><a href="dashboard.html"><span>06</span>Dashboard</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
-  <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">Static files</span><!-- RedMule API hook END -->
+  <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">static mode</span><!-- RedMule API hook END -->
   <a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app/tree/hein" target="_blank" rel="noopener">GitHub ↗</a>
 </header>
 <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
