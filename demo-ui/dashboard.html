@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keane Payments · RedMule workspace</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6EAF2' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='3.5' cy='12' r='2'/%3E%3Ccircle cx='20.5' cy='12' r='2'/%3E%3Cpath d='M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="api.js"></script>
+<style>
+  :root { --bg:#07070B; --purple:#9945FF; --green:#14F195; --red:#FF4D6D; --amber:#FFB547;
+          --text:#ECEDF3; --muted:#9A9CB0; --dim:#5E6075; --card:rgba(255,255,255,0.04); --line:rgba(255,255,255,0.08);
+          --mono:'JetBrains Mono',ui-monospace,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; line-height:1.45; -webkit-font-smoothing:antialiased; min-height:100vh; }
+  body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(900px 500px at 10% -10%, rgba(153,69,255,.16), transparent 60%),
+               radial-gradient(800px 500px at 100% 0%, rgba(20,241,149,.08), transparent 60%); }
+  a { color:inherit; }
+  .mono { font-family:var(--mono); }
+
+  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:16px; padding:14px 32px;
+           border-bottom:1px solid var(--line); background:rgba(7,7,11,.8); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; letter-spacing:-.01em; font-size:15px; }
+  .brand .logo { width:26px; height:26px; border-radius:8px; display:grid; place-items:center;
+                 background:linear-gradient(135deg,var(--purple),var(--green)); color:#07070B; }
+  .brand small { font:400 11px var(--mono); color:var(--dim); margin-left:4px; }
+  .pill { font:500 11px var(--mono); letter-spacing:.04em; display:inline-flex; align-items:center; gap:7px;
+          padding:5px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .pill::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--dim); }
+  .pill.up { color:var(--green); border-color:rgba(20,241,149,.35); } .pill.up::before { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .pill.down { color:var(--red); border-color:rgba(255,77,109,.35); } .pill.down::before { background:var(--red); }
+  .spacer { flex:1; }
+  .ghost { font-size:12px; text-decoration:none; color:var(--text); border:1px solid var(--line); padding:6px 12px; border-radius:8px; }
+  .ghost:hover { border-color:rgba(255,255,255,.25); }
+
+  main { padding:20px 32px 40px; max-width:1440px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+  .label { font:500 11px var(--mono); letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+  .h { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .h .sub { font-size:12px; color:var(--dim); }
+  .na { color:var(--dim); font-size:13px; }
+  .err { color:var(--red); font:500 12px var(--mono); margin-top:8px; white-space:pre-wrap; word-break:break-word; }
+  .err:empty { display:none; }
+
+  .controls { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+  .field { display:flex; flex-direction:column; gap:6px; }
+  select, input[type=text] { background:rgba(255,255,255,.05); color:var(--text); border:1px solid var(--line); border-radius:10px;
+           padding:9px 12px; font:500 13px var(--mono); outline:none; min-width:200px; }
+  select:focus, input[type=text]:focus { border-color:rgba(153,69,255,.6); }
+  select option { background:#14141c; }
+  button { font:600 13px Inter,sans-serif; color:var(--text); background:rgba(255,255,255,.06); border:1px solid var(--line);
+           border-radius:10px; padding:10px 16px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:background .2s,border-color .2s,opacity .2s; }
+  button:hover:not(:disabled) { border-color:rgba(255,255,255,.25); }
+  button.primary { background:linear-gradient(135deg,#9945FF,#7B3FE4); border-color:transparent; }
+  button.primary:hover:not(:disabled) { filter:brightness(1.1); }
+  button.green { background:rgba(20,241,149,.12); border-color:rgba(20,241,149,.35); color:var(--green); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.small { padding:6px 10px; font-size:12px; }
+  .spin { width:13px; height:13px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; animation:spin .8s linear infinite; display:none; }
+  button.busy .spin { display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; margin-top:16px; }
+  .c8 { grid-column:span 8; } .c4 { grid-column:span 4; } .c6 { grid-column:span 6; } .c12 { grid-column:span 12; }
+  .stack { display:flex; flex-direction:column; gap:16px; }
+
+  .chartbox { position:relative; height:190px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font:500 10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:8px 10px; border-bottom:1px solid var(--line); }
+  td { padding:9px 10px; border-bottom:1px solid rgba(255,255,255,.04); font-family:var(--mono); font-size:12.5px; }
+  td.model { font-family:Inter,sans-serif; font-size:13px; }
+  .tablewrap { max-height:300px; overflow:auto; }
+  .score { display:inline-block; min-width:52px; text-align:center; padding:3px 8px; border-radius:7px; font-weight:600; }
+  .s-red { color:var(--red); background:rgba(255,77,109,.12); }
+  .s-amber { color:var(--amber); background:rgba(255,181,71,.12); }
+  .s-green { color:var(--green); background:rgba(20,241,149,.12); }
+  tr.fresh td { animation:fresh 2.6s ease-out; }
+  @keyframes fresh { 0% { background:rgba(153,69,255,.35); } 100% { background:transparent; } }
+
+  .cov { display:flex; flex-direction:column; gap:12px; }
+  .cov-row { padding:10px 12px; border-radius:12px; border:1px solid transparent; }
+  .cov-row.weak { border-color:rgba(255,77,109,.45); background:rgba(255,77,109,.06); }
+  .cov-name { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .cov-name small { font:400 11px var(--mono); color:var(--dim); }
+  .cov-name .tag { font:600 10px var(--mono); color:var(--red); letter-spacing:.06em; }
+  .bar { display:grid; grid-template-columns:96px 1fr 52px; align-items:center; gap:8px; font:400 11px var(--mono); color:var(--muted); margin-top:4px; }
+  .track { height:8px; background:rgba(255,255,255,.06); border-radius:99px; overflow:hidden; }
+  .fill { height:100%; border-radius:99px; transition:width .8s cubic-bezier(.2,.8,.2,1); }
+  .fill.g { background:var(--green); } .fill.r { background:var(--red); } .fill.p { background:var(--purple); }
+  .bar b { text-align:right; color:var(--text); font-weight:500; }
+
+  .hints { display:flex; flex-direction:column; gap:10px; }
+  .hint { display:flex; gap:10px; padding:11px 12px; border-radius:12px; background:rgba(255,255,255,.03); border:1px solid var(--line); font-size:13px; }
+  .hint i { flex:none; width:8px; height:8px; border-radius:50%; margin-top:6px; background:var(--purple); }
+  .hint.weak i { background:var(--red); }
+  .weights { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { font:500 11px var(--mono); padding:4px 9px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .chip b { color:var(--text); font-weight:500; }
+
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; font-size:13px; margin-top:4px; }
+  .kv dt { color:var(--muted); font:400 12px var(--mono); }
+  .kv dd { font:500 12.5px var(--mono); word-break:break-all; }
+  .big { font:600 34px Inter,sans-serif; letter-spacing:-.02em; }
+  .result-empty { color:var(--dim); font-size:13px; }
+
+  .maprow { display:grid; grid-template-columns:1fr 24px 1fr 32px; gap:8px; align-items:center; margin-bottom:8px; }
+  .maprow input, .maprow select { min-width:0; width:100%; }
+  .arrow { color:var(--dim); text-align:center; }
+  .ok { color:var(--green); font:500 12px var(--mono); margin-top:8px; }
+  .ok:empty { display:none; }
+
+  .offline { margin:80px auto; max-width:640px; text-align:center; padding:40px; }
+  .offline h2 { font-size:26px; letter-spacing:-.02em; margin-bottom:10px; }
+  .offline code { display:inline-block; margin:16px 0; font:500 16px var(--mono); padding:10px 18px; border-radius:10px;
+                  background:rgba(153,69,255,.12); border:1px solid rgba(153,69,255,.4); color:#C9A6FF; }
+  .offline p { color:var(--muted); font-size:14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="3.5" cy="12" r="2"/><circle cx="20.5" cy="12" r="2"/><path d="M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7"/></svg></span>
+    <span id="wsName">Keane Payments</span> · RedMule workspace<small>developer dashboard</small></div>
+  <span class="spacer"></span>
+  <span class="pill" id="apiPill">API: checking…</span>
+  <span class="pill" id="examPill" hidden>Exam server</span>
+  <a class="ghost" href="index.html">← Story view</a>
+</header>
+
+<main>
+  <section id="offline" class="card offline" hidden>
+    <div class="label" style="margin-bottom:14px">Workspace API not reachable</div>
+    <h2>Start the backend</h2>
+    <code>make dev</code>
+    <p>This dashboard talks to the RedMule workspace API at <span class="mono" id="offBase"></span>.<br>
+      Run the command above from the repo root, then reload this page.</p>
+    <p style="margin-top:14px"><button class="small" id="retry">Retry connection</button></p>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card">
+      <div class="controls">
+        <div class="field">
+          <span class="label">Model</span>
+          <select id="model"></select>
+        </div>
+        <button class="primary" id="btnExam"><span class="spin"></span>Run hidden exam</button>
+        <button id="btnGen"><span class="spin"></span>Generate targeted data</button>
+        <button class="green" id="btnTrain"><span class="spin"></span>Retrain</button>
+        <span class="spacer"></span>
+        <span class="na" id="actionNote"></span>
+      </div>
+      <div class="err" id="actionErr"></div>
+    </section>
+
+    <div class="grid">
+      <div class="c8 stack">
+        <section class="card">
+          <div class="h"><span class="label">RedMule Score per run</span><span class="sub">hidden exam · fresh seed every run</span></div>
+          <div class="chartbox"><canvas id="chart"></canvas></div>
+          <div class="na" id="chartEmpty" hidden>No exam runs yet. Run a hidden exam to see the score history.</div>
+        </section>
+        <section class="card">
+          <div class="h"><span class="label">Exam runs</span><span class="sub" id="runsCount"></span></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Run</th><th>Time</th><th>Model</th><th>RedMule Score</th><th>Escape</th><th>False alarms</th><th>Overfit gap</th></tr></thead>
+              <tbody id="runsBody"></tbody>
+            </table>
+          </div>
+          <div class="err" id="runsErr"></div>
+        </section>
+      </div>
+
+      <div class="c4 stack">
+        <section class="card">
+          <div class="h"><span class="label">Pattern coverage</span><span class="sub" id="covSub"></span></div>
+          <div class="cov" id="cov"></div>
+        </section>
+        <section class="card">
+          <div class="h"><span class="label">Insights</span><span class="sub" id="insSub"></span></div>
+          <div class="hints" id="hints"></div>
+          <div class="weights" id="weights"></div>
+        </section>
+      </div>
+
+      <section class="card c4">
+        <div class="h"><span class="label">Targeted training data</span><span class="sub" id="genSub"></span></div>
+        <div id="genOut" class="result-empty">Generate data focused on the weakest patterns of the latest exam.</div>
+      </section>
+      <section class="card c4">
+        <div class="h"><span class="label">Retrained model</span><span class="sub" id="trainSub"></span></div>
+        <div id="trainOut" class="result-empty">Retrain the selected model on the latest generated dataset.</div>
+      </section>
+      <section class="card c4">
+        <div class="h"><span class="label">Schema mapping</span><span class="sub">your columns → RedMule fields</span></div>
+        <div id="mapRows"></div>
+        <div style="display:flex; gap:8px; margin-top:4px">
+          <button class="small" id="mapAdd">+ Add column</button>
+          <button class="small primary" id="mapSave"><span class="spin"></span>Save mapping</button>
+        </div>
+        <div class="ok" id="mapOk"></div>
+        <div class="err" id="mapErr"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const API = window.RedMuleAPI;
+  const $ = (s) => document.querySelector(s);
+  const num = (v) => typeof v === 'number' && isFinite(v);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pct = (v, d = 1) => num(v) ? (v * 100).toFixed(d) + '%' : '—';
+  const fix = (v, d = 1) => num(v) ? v.toFixed(d) : '—';
+  const scoreCls = (s) => !num(s) ? '' : s >= 80 ? 's-green' : s >= 50 ? 's-amber' : 's-red';
+  const prettyPattern = (p) => String(p || '').replace(/_/g, ' ');
+  const FIELDS = ['timestamp', 'from_wallet', 'to_wallet', 'amount', 'wallet', 'is_fraud', 'role', 'pattern', 'scenario_id'];
+  const DEFAULT_MODEL = 'starter-fanout-only';
+
+  let chart = null, runs = [], models = [], freshRunId = null, knownRunIds = null, runsSig = '', modelsSig = '';
+
+  function fmtTime(t) {
+    if (!t) return '—';
+    const d = new Date(t);
+    if (isNaN(d)) return esc(t);
+    return d.toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  async function busy(btn, fn) {
+    const all = ['#btnExam', '#btnGen', '#btnTrain'].map((s) => $(s));
+    btn.classList.add('busy');
+    all.forEach((b) => (b.disabled = true));
+    $('#actionErr').textContent = '';
+    try { return await fn(); }
+    catch (e) { $('#actionErr').textContent = e && e.message ? e.message : String(e); return null; }
+    finally { btn.classList.remove('busy'); all.forEach((b) => (b.disabled = false)); syncButtons(); refreshHealth(); }
+  }
+
+  function syncButtons() {
+    const has = !!$('#model').value;
+    if (!$('#btnExam').classList.contains('busy')) {
+      $('#btnExam').disabled = !has || anyBusy();
+      $('#btnTrain').disabled = !has || anyBusy();
+      $('#btnGen').disabled = anyBusy();
+    }
+  }
+  const anyBusy = () => !!document.querySelector('button.busy');
+
+  // ---------------- status ----------------
+  async function refreshHealth() {
+    const h = await API.health();
+    const pill = $('#apiPill'), ex = $('#examPill');
+    if (!h || h.ok !== true) { pill.className = 'pill down'; pill.textContent = 'API: down'; ex.hidden = true; return false; }
+    pill.className = 'pill up'; pill.textContent = 'API: live';
+    if (h.workspace) $('#wsName').textContent = h.workspace;
+    ex.hidden = false;
+    ex.className = 'pill ' + (h.exam_server === 'up' ? 'up' : 'down');
+    ex.textContent = 'Exam server: ' + (h.exam_server === 'up' ? 'up' : 'down');
+    return true;
+  }
+
+  // ---------------- models ----------------
+  async function loadModels(select) {
+    const list = await API.models();
+    if (!Array.isArray(list)) return;
+    const sig = JSON.stringify(list.map((m) => [m.model_name, m.practice_score]));
+    if (sig === modelsSig && !select) return;
+    modelsSig = sig;
+    models = list;
+    const sel = $('#model'), prev = select || sel.value;
+    sel.innerHTML = list.map((m) => `<option value="${esc(m.model_name)}">${esc(m.model_name)}${num(m.practice_score) ? ' · practice ' + m.practice_score.toFixed(1) : ''}</option>`).join('')
+      || '<option value="">No models</option>';
+    const names = list.map((m) => m.model_name);
+    sel.value = names.includes(prev) ? prev : names.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : (names[0] || '');
+    syncButtons();
+  }
+
+  function nextModelName(base) {
+    const root = base.replace(/-v\d+$/, '');
+    const names = new Set(models.map((m) => m.model_name));
+    let n = 2;
+    while (names.has(`${root}-v${n}`)) n++;
+    return `${root}-v${n}`;
+  }
+
+  // ---------------- runs + chart ----------------
+  async function loadRuns() {
+    const list = await API.runs();
+    if (!Array.isArray(list)) { $('#runsErr').textContent = 'Could not load runs from /api/runs.'; return; }
+    $('#runsErr').textContent = '';
+    const sig = JSON.stringify(list);
+    if (sig === runsSig && freshRunId == null) return false;
+    runsSig = sig;
+    runs = [...list].sort((a, b) => b.id - a.id);
+    const isFresh = (r) => r.id === freshRunId || (knownRunIds && !knownRunIds.has(r.id));
+    $('#runsCount').textContent = runs.length ? `${runs.length} run${runs.length === 1 ? '' : 's'}` : '';
+    $('#runsBody').innerHTML = runs.map((r) => `<tr class="${isFresh(r) ? 'fresh' : ''}">
+      <td>#${esc(r.id)}</td><td>${fmtTime(r.created_at)}</td><td class="model">${esc(r.model_name)}</td>
+      <td><span class="score ${scoreCls(r.redmule_score)}">${fix(r.redmule_score)}</span></td>
+      <td>${pct(r.escape_rate)}</td><td>${pct(r.false_alarm_rate)}</td><td>${fix(r.overfit_gap)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="na">No exam runs yet.</td></tr>';
+    freshRunId = null;
+    knownRunIds = new Set(runs.map((r) => r.id));
+    drawChart();
+    return true;
+  }
+
+  function drawChart() {
+    const asc = [...runs].sort((a, b) => a.id - b.id).filter((r) => num(r.redmule_score));
+    $('#chartEmpty').hidden = asc.length > 0;
+    $('#chart').parentElement.hidden = asc.length === 0;
+    if (!window.Chart || !asc.length) return;
+    const data = {
+      labels: asc.map((r) => '#' + r.id),
+      datasets: [{
+        label: 'RedMule Score', data: asc.map((r) => r.redmule_score), cubicInterpolationMode: 'monotone', borderWidth: 2,
+        borderColor: '#9945FF', backgroundColor: 'rgba(153,69,255,0.15)', fill: true,
+        pointRadius: 4, pointHoverRadius: 6,
+        pointBackgroundColor: asc.map((r) => r.redmule_score >= 80 ? '#14F195' : r.redmule_score >= 50 ? '#FFB547' : '#FF4D6D'),
+        pointBorderColor: '#07070B',
+      }],
+    };
+    if (chart) { chart.data = data; chart.$runs = asc; chart.update(); return; }
+    chart = new Chart($('#chart'), {
+      type: 'line', data,
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 600 },
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { afterLabel: (ctx) => (chart && chart.$runs && chart.$runs[ctx.dataIndex] ? chart.$runs[ctx.dataIndex].model_name : '') } } },
+        scales: {
+          y: { min: 0, max: 100, ticks: { color: '#5E6075', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          x: { ticks: { color: '#5E6075', font: { family: 'JetBrains Mono', size: 10 } }, grid: { display: false } },
+        },
+      },
+    });
+    chart.$runs = asc;
+  }
+
+  // ---------------- coverage + insights ----------------
+  function renderCoverage(cov) {
+    if (!cov || !Array.isArray(cov.coverage) || !cov.coverage.length) {
+      $('#cov').innerHTML = '<div class="na">No coverage yet. Run a hidden exam.</div>'; $('#covSub').textContent = ''; return;
+    }
+    $('#covSub').textContent = `run #${cov.run_id ?? '—'} · ${cov.model_name ?? ''}`;
+    const rows = cov.coverage.filter((c) => num(c.caught));
+    const weakest = rows.length ? rows.reduce((a, b) => (b.caught < a.caught ? b : a)) : null;
+    $('#cov').innerHTML = cov.coverage.map((c) => {
+      const weak = weakest && c === weakest && c.caught < 1;
+      const caught = num(c.caught) ? Math.max(0, Math.min(1, c.caught)) : 0;
+      const escv = num(c.escaped_value_share) ? Math.max(0, Math.min(1, c.escaped_value_share)) : 0;
+      return `<div class="cov-row ${weak ? 'weak' : ''}">
+        <div class="cov-name"><span>${esc(prettyPattern(c.pattern))} ${weak ? '<span class="tag">· WEAKEST</span>' : ''}</span>
+          <small>${num(c.wallets) ? c.wallets.toLocaleString('en-US') + ' wallets' : ''}</small></div>
+        <div class="bar"><span>caught</span><div class="track"><div class="fill ${weak ? 'r' : 'g'}" style="width:${(caught * 100).toFixed(1)}%"></div></div><b>${pct(c.caught, 0)}</b></div>
+        <div class="bar"><span>value escaped</span><div class="track"><div class="fill r" style="width:${(escv * 100).toFixed(1)}%"></div></div><b>${pct(c.escaped_value_share, 0)}</b></div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderInsights(ins) {
+    if (!ins || !Array.isArray(ins.hints)) {
+      $('#hints').innerHTML = '<div class="na">No insights yet. Run a hidden exam.</div>'; $('#weights').innerHTML = ''; $('#insSub').textContent = ''; return;
+    }
+    $('#insSub').textContent = ins.run_id != null ? `run #${ins.run_id}` : '';
+    $('#hints').innerHTML = ins.hints.map((h) => `<div class="hint ${/^weak/i.test(h) ? 'weak' : ''}"><i></i><span>${esc(h)}</span></div>`).join('')
+      || '<div class="hint"><i style="background:var(--green)"></i><span>No hints. Every check passed.</span></div>';
+    const w = ins.focus_weights && typeof ins.focus_weights === 'object' ? Object.entries(ins.focus_weights) : [];
+    $('#weights').innerHTML = w.length ? '<span class="label" style="width:100%">Next training focus</span>' +
+      w.map(([p, v]) => `<span class="chip">${esc(prettyPattern(p))} <b>${num(v) ? (v * 100).toFixed(0) + '%' : esc(v)}</b></span>`).join('') : '';
+  }
+
+  async function loadCoverageInsights() {
+    const [cov, ins] = await Promise.all([API.coverageLatest(), API.insightsLatest()]);
+    renderCoverage(cov); renderInsights(ins);
+  }
+
+  // ---------------- actions ----------------
+  $('#model').addEventListener('change', syncButtons);
+
+  $('#btnExam').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const model_name = $('#model').value;
+    $('#actionNote').textContent = `Running hidden exam for ${model_name}…`;
+    try {
+      const r = await API.examRun({ model_name });
+      freshRunId = r && r.run_id;
+      $('#actionNote').textContent = r && num(r.redmule_score) ? `Run #${r.run_id}: RedMule Score ${r.redmule_score.toFixed(1)}` : 'Exam finished';
+      await Promise.all([loadRuns(), loadCoverageInsights()]);
+    } catch (err) { $('#actionNote').textContent = ''; throw err; }
+    refreshHealth();
+  }));
+
+  $('#btnGen').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const latest = runs.length ? runs[0].id : null;
+    const body = { n_scenarios: 120 };
+    if (latest != null) body.focus_from_exam = latest;
+    $('#actionNote').textContent = latest != null ? `Generating data focused on run #${latest}…` : 'Generating data (no exam yet, default mix)…';
+    try {
+      const r = await API.generate(body);
+      $('#actionNote').textContent = r ? `Dataset #${r.dataset_id} ready` : '';
+      renderGenerate(r);
+    } catch (err) { $('#actionNote').textContent = ''; throw err; }
+  }));
+
+  function renderGenerate(r) {
+    if (!r) return;
+    $('#genSub').textContent = r.focus_from_exam != null ? `focused on run #${r.focus_from_exam}` : '';
+    const weights = r.weights_used && typeof r.weights_used === 'object' ? Object.entries(r.weights_used) : [];
+    const counts = r.pattern_counts && typeof r.pattern_counts === 'object' ? Object.entries(r.pattern_counts) : [];
+    const totalCount = counts.reduce((s, [, v]) => s + (num(v) ? v : 0), 0) || 1;
+    $('#genOut').className = '';
+    $('#genOut').innerHTML = `
+      <div class="label" style="margin-bottom:6px">Weights used</div>
+      ${weights.length ? weights.map(([p, v]) => `<div class="bar"><span>${esc(prettyPattern(p))}</span><div class="track"><div class="fill p" style="width:${num(v) ? (Math.min(1, v) * 100).toFixed(1) : 0}%"></div></div><b>${num(v) ? (v * 100).toFixed(0) + '%' : '—'}</b></div>`).join('') : '<div class="na">Default pattern mix (no focus weights)</div>'}
+      <div class="label" style="margin:12px 0 6px">Fraud scenarios per pattern</div>
+      ${counts.length ? counts.map(([p, v]) => `<div class="bar"><span>${esc(prettyPattern(p))}</span><div class="track"><div class="fill g" style="width:${num(v) ? (v / totalCount * 100).toFixed(1) : 0}%"></div></div><b>${esc(v)}</b></div>`).join('') : '<div class="na">—</div>'}
+      <dl class="kv" style="margin-top:12px">
+        <dt>dataset</dt><dd>#${esc(r.dataset_id)}</dd>
+        <dt>wallets</dt><dd>${num(r.wallets) ? r.wallets.toLocaleString('en-US') : esc(r.wallets)}</dd>
+        <dt>scenarios</dt><dd>${esc(r.scenarios)}</dd>
+        <dt>fraud share</dt><dd>${pct(r.fraud_share)}</dd>
+        <dt>file</dt><dd>${esc(r.path)}</dd>
+        ${r.export_path ? `<dt>export</dt><dd>${esc(r.export_path)}</dd>` : ''}
+      </dl>`;
+  }
+
+  $('#btnTrain').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const base = $('#model').value;
+    const model_name = nextModelName(base);
+    $('#actionNote').textContent = `Training ${model_name} from ${base}…`;
+    try {
+      const r = await API.train({ model_name, base_model: base });
+      $('#actionNote').textContent = r ? `Trained ${r.model_name}` : '';
+      renderTrain(r);
+      await loadModels(r && r.model_name);
+    } catch (err) { $('#actionNote').textContent = ''; throw err; }
+  }));
+
+  function renderTrain(r) {
+    if (!r) return;
+    $('#trainSub').textContent = r.model_name || '';
+    const fi = Array.isArray(r.feature_importance) ? r.feature_importance.slice(0, 6) : [];
+    const max = fi.reduce((m, f) => Math.max(m, num(f.weight) ? f.weight : 0), 0) || 1;
+    $('#trainOut').className = '';
+    $('#trainOut').innerHTML = `
+      <div class="label">Practice score</div>
+      <div class="big">${fix(r.practice_score)}</div>
+      <div class="na" style="margin-bottom:10px">practice ≠ exam: run the hidden exam to check for overfitting</div>
+      <div class="label" style="margin-bottom:6px">Top features</div>
+      ${fi.length ? fi.map((f) => `<div class="bar"><span title="${esc(f.feature)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.feature)}</span><div class="track"><div class="fill p" style="width:${num(f.weight) ? (f.weight / max * 100).toFixed(1) : 0}%"></div></div><b>${fix(f.weight, 2)}</b></div>`).join('') : '<div class="na">—</div>'}
+      <dl class="kv" style="margin-top:12px"><dt>rows</dt><dd>${num(r.rows) ? r.rows.toLocaleString('en-US') : esc(r.rows)}</dd>
+        <dt>files</dt><dd>${Array.isArray(r.train_files) ? r.train_files.length : '—'}</dd></dl>`;
+  }
+
+  // ---------------- schema mapping ----------------
+  function addMapRow(col = '', field = '') {
+    const row = document.createElement('div');
+    row.className = 'maprow';
+    row.innerHTML = `<input type="text" placeholder="their_column" value="${esc(col)}">
+      <span class="arrow">→</span>
+      <select>${FIELDS.map((f) => `<option value="${f}" ${f === field ? 'selected' : ''}>${f}</option>`).join('')}</select>
+      <button class="small" title="Remove" aria-label="Remove">×</button>`;
+    row.querySelector('button').addEventListener('click', () => { row.remove(); if (!$('#mapRows').children.length) addMapRow(); });
+    $('#mapRows').appendChild(row);
+  }
+
+  async function loadMapping() {
+    const m = await API.getSchemaMap();
+    const mapping = m && typeof m === 'object' ? (m.mapping && typeof m.mapping === 'object' ? m.mapping : m) : {};
+    const entries = Object.entries(mapping).filter(([, v]) => typeof v === 'string');
+    $('#mapRows').innerHTML = '';
+    if (entries.length) {
+      entries.forEach(([k, v]) => addMapRow(k, v));
+      $('#mapOk').textContent = `Saved mapping: ${entries.length} column${entries.length === 1 ? '' : 's'}`;
+    } else addMapRow();
+  }
+
+  $('#mapAdd').addEventListener('click', () => addMapRow());
+  $('#mapSave').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    $('#mapErr').textContent = ''; $('#mapOk').textContent = '';
+    const mapping = {};
+    for (const row of $('#mapRows').children) {
+      const col = row.querySelector('input').value.trim(), field = row.querySelector('select').value;
+      if (col) mapping[col] = field;
+    }
+    if (!Object.keys(mapping).length) { $('#mapErr').textContent = 'Add at least one column name.'; return; }
+    btn.classList.add('busy'); btn.disabled = true;
+    try {
+      const r = await API.schemaMap(mapping);
+      const saved = r && typeof r === 'object' ? (r.mapping && typeof r.mapping === 'object' ? r.mapping : r) : mapping;
+      $('#mapOk').textContent = 'Saved: ' + Object.entries(saved).filter(([, v]) => typeof v === 'string').map(([k, v]) => `${k} → ${v}`).join(', ');
+    } catch (err) { $('#mapErr').textContent = err.message; }
+    finally { btn.classList.remove('busy'); btn.disabled = false; }
+  });
+
+  // ---------------- boot ----------------
+  async function boot() {
+    $('#offBase').textContent = API ? API.base : location.origin;
+    const up = API && (await API.available()) && (await refreshHealth());
+    if (!up) {
+      $('#apiPill').className = 'pill down'; $('#apiPill').textContent = 'API: down';
+      $('#offline').hidden = false; $('#app').hidden = true; return;
+    }
+    $('#offline').hidden = true; $('#app').hidden = false;
+    await Promise.all([loadModels(), loadRuns(), loadCoverageInsights(), loadMapping()]);
+    setInterval(async () => {
+      if (anyBusy() || !(await refreshHealth())) return;
+      if (await loadRuns()) loadCoverageInsights();
+      loadModels();
+    }, 10000);
+  }
+  $('#retry').addEventListener('click', () => location.reload());
+  boot();
+})();
+</script>
+</body>
+</html>
