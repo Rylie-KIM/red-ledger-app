@@ -271,12 +271,56 @@ Real output from `node mcp-server/test-client.mjs`. The absolute path is shorten
 ```
 
 
+## Product server: test *your* detector (packages/)
+
+`ringer.py` above proves the idea on RedMule's own Model A/B. The `packages/` workspace is the product: it tests **a team's own detector**, whatever it is, against a hidden exam on a remote server, and hands back training matched to how that detector works.
+
+**How a team connects (their coding agent does the work):** RedMule doesn't try to understand every company's stack. The developer's agent (Claude Code, Cursor, Devin) already has their code open, so RedMule gives it a precise contract and lets it write the glue:
+
+1. `connect_detector` → the detector contract, canonical column docs, adapter templates (Python, Node, HTTP-service wrapper) and a labelled sample bundle.
+2. The agent writes a small adapter: `<detector_cmd> --in <dir> --out <file>` that reads RedMule's canonical files, calls the team's real detector, and writes `[{ "wallet", "score" }]`.
+3. `validate_harness` runs the adapter on the sample, checks the contract (crashes, score range, wrong wallet keys, null amounts in private mode, latency), profiles **how the detector works** (`ml_tabular`, `ml_graph`, `rules`, `hybrid`, `external_vendor`) from the agent's declaration, the source code and the score shape, and returns concrete fixes.
+4. `exam` runs a fresh hidden streaming exam on the exam server. The report gives the RedMule Score, a per-fraud-type coverage map, plain-language findings ("You let through 78% of new-sender fraud…") and a **training plan** with `next_actions` the agent can carry out. By default it also generates the targeted training data straight away.
+
+**Training depends on the detection method:**
+
+| Method | What RedMule hands back |
+| --- | --- |
+| `ml_tabular` | Labelled `wallet_features` + `labels`, weighted to the missed fraud types (`focus_from_exam`), plus retrain steps |
+| `ml_graph` | The same scenarios as an edge list (`transactions`) with node labels |
+| `rules` | A calibration set plus mined rule candidates with measured precision and recall |
+| `hybrid` / `unknown` | Both (and a request to declare the method) |
+| `external_vendor` | No training (nothing on the team's side to train): a report for the vendor and a regression exam |
+| Everything ≥ 85% caught | No training: keep the exam as a regression check |
+
+**Packages:**
+
+| Package | What it does |
+| --- | --- |
+| `packages/shared` | Canonical types: pattern keys, data format, detector contract, harness, report and remediation types |
+| `packages/generator` | Seeded generator: 7 core fraud patterns (`fan_out_fan_in`, `multi_layer`, `peel_chain`, `round_trip`, `new_sender`, `address_poisoning`, `post_drain_dispersal`) and 7 honest look-alikes, cash-out services, KYC mix, modifiers, private mode, wallet features, CSV/JSON export, company schema conversion, mainnet lock |
+| `packages/scoring` | RedMule Score (scenario-level, value-weighted), coverage map, streaming "caught before cash-out", remediation by detection method, rule mining, insights |
+| `packages/harness` | Contract spec and adapter templates for the agent, command adapter, HTTP harness (placeholder), detector profiling, `validate_harness` |
+| `packages/exam-server` | Express API (section 11.1): server-only seeds and exam ranges, chunked streaming with a look-ahead lock, 3 attempts/hour, single-use exams, aggregate-only reports, cheat scanner, insights, plus `/harness/spec` and `/schema/*` conversion endpoints |
+| `packages/mcp-server` | 10 MCP tools: `connect_detector`, `validate_harness`, `configure_schema`, `generate_training_data`, `practice_eval`, `exam`, `get_insights`, `scan_detector`, `visualise`, `run_model_demo` (wraps `ringer.py`) |
+
+```bash
+pnpm install
+pnpm test                                   # 31 tests, incl. the mainnet lock and an end-to-end exam loop
+pnpm exam-server                            # local exam server on :8787 (dev only; the demo points at a remote one)
+pnpm build                                  # bundles packages/mcp-server/dist/index.js (self-contained)
+claude mcp add redmule -e REDMULE_EXAM_URL=http://localhost:8787 -e REDMULE_API_KEY=dev-key-change-me -- node packages/mcp-server/dist/index.js
+```
+
+`mcp-server/` (top level) is the original 3-tool server around `ringer.py`; `packages/mcp-server` includes that demo as `run_model_demo`. Register only one of them as `redmule`.
+
 ## What is mocked / not built yet
 
-- **The exam runs locally** inside `ringer.py`. In production it would run on a remote server the agent can't read, and today's local version doesn't give that protection.
-- **Roadmap, not built:** remote exam server, cheat scanner, company schema mapping, extra fraud types beyond fan-out / fan-in and peel chain (new-sender, address poisoning, post-drain dispersal and others), Upbit replay, `focus_from_exam` targeted data generation, and a GitHub "RedMule Verified" check.
-- The generator builds transactions in memory (it doesn't run them on LiteSVM). Only the 12-mule demo pattern ran on-chain, on devnet.
-- The MCP server is minimal: it runs the local `ringer.py`, and its "hidden" exam is only hidden by convention because it runs on your own machine. It doesn't do schema mapping or cheat scanning, and `focus_from_exam` isn't implemented.
+- **LiteSVM execution:** the generator builds transactions in memory and marks datasets `executed: false`. The mainnet lock (with a unit test) runs before anything would be sent; the runner itself is a TODO. Only the 12-mule demo pattern ran on-chain, on devnet (`fanout.mjs`).
+- **Exam server hosting:** it runs locally (`pnpm exam-server`) and is fully tested, but state is in memory and it isn't deployed anywhere the agent can't read yet.
+- **HTTP harness:** request building in the company's format works; actually calling a hosted scoring endpoint is a placeholder. Wrap the endpoint with `redmule_http_adapter.py` for now.
+- **Parquet export**, the scenario graph in `visualise`, stretch fraud types (`rug_pull_exit`, `sybil_farming`, `wash_trading`), Upbit replay and the GitHub "RedMule Verified" check (the report already computes `verified`).
+- `ringer.py` and `packages/` use different data formats: `ringer.py` uses `W0000001`-style wallets and a joined CSV; `packages/` uses the canonical tables in section 9. Porting the Model A/B baseline to read the canonical tables would make it a drop-in detector for the exam server.
 - `pay.mjs` / `guard.mjs` are a separate invoice-payment guard experiment. Its risk scorer is a keyword placeholder, not the trained model.
 
 ## Safety
