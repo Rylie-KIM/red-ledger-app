@@ -4,6 +4,43 @@
 
 Track: **Solana — Money That Moves**
 
+> **TL;DR:** Solana fraud detectors have no labelled data to learn from, and Privacy Rings now hide transfer amounts. RedMule generates labelled synthetic laundering traffic (fan-out / fan-in, peel chains) and honest look-alike traffic, then grades a detector on hidden exams it has never seen. Each exam is freshly generated from a secret seed; the numbers below use `--demo-seed 42` so they can be reproduced. A model trained on unrandomised data scores 100.0 in practice and 2.1 on the hidden exams. A model trained on randomised data scores 92.4. We also ran a real 1 → 12 → 1 laundering pattern on Solana devnet, and the model flagged 14 of its 14 wallets. A minimal MCP server lets Claude Code or Cursor generate data, run the exam and read insights.
+
+**Demo video:** TODO: add link
+
+## Results at a glance
+
+Numbers shown were produced with `python ringer.py --demo-seed 42` (private mode on). Default runs use fresh secret seeds, so their numbers differ slightly.
+
+| | Practice | Hidden exam (mean of 5) | Range | Overfit gap |
+| --- | --- | --- | --- | --- |
+| Model A: unrandomised training | 100.0 | **2.1** | 0.6–4.2 | 97.9 pts |
+| Model B: randomised training | 99.8 | **92.4** | 86.4–97.6 | 7.4 pts |
+| Real devnet run (Model B) | | **14 of 14 wallets flagged** | | |
+
+## Architecture
+
+```
+   Synthetic generator (ringer.py)                      Real Solana devnet (fanout.mjs)
+   fan-out/fan-in, peel chain, payroll,                 1 source -> 12 mules -> 1 collector
+   exchange sweep, p2p  (private mode)                  (test SOL, mainnet refused)
+              |                                                   |
+              v                                                   v
+   wallet features -> train XGBoost                      devnet_tx.csv -> wallet features
+   Model A (unrandomised) / Model B (randomised)                  |
+              |                                                   v
+              v                                          Model B scores -> devnet_scores.csv
+   Hidden exam: 5 exams, fresh secret seeds                       (flags per wallet)
+   (labels never written to disk)
+              |
+              v
+   RedMule Score + dev metrics + coverage map + hints -> results.json -> demo-ui/
+              ^
+              |
+   MCP server (mcp-server/): generate_training_data | run_exam | get_insights
+   used from Claude Code / Cursor
+```
+
 ## The problem
 
 - **There's no labelled fraud data on Solana.** Real laundering is rare, gets confirmed months later and can't be shared, so ML fraud models have nothing to train on.
@@ -13,47 +50,51 @@ Track: **Solana — Money That Moves**
 ## What we built today
 
 - **Synthetic laundering generator** (`ringer.py`): two attack patterns mixed with honest look-alikes (payroll fan-out, exchange sweep fan-in, peer-to-peer noise):
-  - **Fan-out / fan-in**: source → N mules → collector.
+  - **Fan-out / fan-in**: source → N mules → collector. In about 30% of randomised rings the mules forward in a near-simultaneous burst (5–60 s hop, low jitter).
   - **Peel chain**: 5–15 hops, each forwarding 90–97% to a fresh wallet and peeling the rest to a side wallet, with randomised timing. Peel chains appear only in randomised data (Model B training and the exam).
 - **Private mode** (on by default): amount-based features are withheld from the detector, mirroring Privacy Rings.
 - **Wallet features**: degree, tx counts, wallet age, hop gap, shared funder count, same-second cohort, top-destination share and pass-through ratio (public mode only).
 - **Model A vs Model B** (XGBoost): A is trained on *unrandomised* data with a fixed-timing simulator quirk; B is trained on *randomised* data.
-- **Hidden exam**: 5 fresh exams per run, each from its own secret seed (`secrets.randbits`), drawn from a shifted, harder, randomised generator. The reported score is the mean, with the min–max range. Exam labels are never written to disk.
+- **Hidden exam**: 5 fresh exams per run, each from its own secret seed (`secrets.randbits`). `--demo-seed N` derives the 5 seeds from N instead, so a recorded demo can be reproduced exactly. The exams are drawn from a shifted, harder, randomised generator. The reported score is the mean, with the min–max range. Exam labels are never written to disk.
 - **Coverage map**: per fraud pattern, the share of attacker wallets caught and the share of fraud value that escaped, pooled over the 5 exams. Any pattern with a catch rate under 70% gets a "Weak on <pattern>" hint.
 - **RedMule Score** = `100 × (1 − escape) × (1 − false alarms)`, where escape is value-weighted. In the code this is computed by `ringer_score()`.
 - **Developer metrics** in `results.json`: precision, recall, F1, accuracy, confusion matrix, precision-recall curve, full feature weights, and score histograms by true label.
 - **Insights**: rule-based hints on what to fix next.
-- **MCP server** (`mcp-server/`, TypeScript, stdio). Three tools: `generate_training_data`, `run_exam` (summary only, never labels or per-wallet exam results) and `get_insights`. Tested end to end with `node mcp-server/test-client.mjs`.
+- **MCP server** (`mcp-server/`, TypeScript, stdio). Three tools: `generate_training_data`, `run_exam` (summary only, never labels or per-wallet exam results; optional `demo_seed`) and `get_insights`. Tested end to end with `node mcp-server/test-client.mjs`.
 - **A real laundering pattern on Solana devnet** (`fanout.mjs`): 1 source → 12 temporary mule wallets → 1 collector. Model B then scores those wallets (`ringer.py --devnet`).
 - **Demo UI** (`demo-ui/`): a single page that reads `results.json`, `devnet_tx.csv` and `devnet_scores.csv`.
 
 ## Results
 
-These numbers come from the committed `results.json` (private mode on). Each model sits **5 fresh hidden exams**, each generated from its own secret seed, and both models sit the same 5. The exam score is the **mean of those 5 exams**, with the min–max range alongside. Escape rate, false alarms and escaped value are also means over the 5 exams. Precision, recall, F1 and the confusion matrix come from the last exam run. A new run draws new seeds, so expect small differences between runs.
+Numbers shown were produced with `python ringer.py --demo-seed 42` (private mode on), and the committed `results.json` comes from that run. Default runs use fresh secret seeds, so their numbers differ slightly from run to run.
+
+Each model sits the same **5 hidden exams**. The exam score is the **mean of those 5**, with the min–max range alongside. Escape rate, false alarms and escaped value are also means over the 5 exams. Precision, recall, F1 and the confusion matrix come from the last exam.
 
 | Model | Practice | Exam (mean of 5) | Exam range | Overfit gap | Escape rate | False alarms | Precision / Recall / F1 (last exam) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A: unrandomised training | 100.0 | **0.0** | 0.0–0.0 | 100.0 pts | 100% | 0.00% | 0.00 / 0.00 / 0.00 |
-| B: randomised training | 99.9 | **86.7** | 83.3–90.4 | 13.3 pts | 13.0% | 0.38% | 1.00 / 0.86 / 0.92 |
+| A: unrandomised training | 100.0 | **2.1** | 0.6–4.2 | 97.9 pts | 97.9% | 0.00% | 1.00 / 0.12 / 0.21 |
+| B: randomised training | 99.8 | **92.4** | 86.4–97.6 | 7.4 pts | 7.3% | 0.31% | 1.00 / 0.97 / 0.98 |
 
-Per-exam scores for Model B: 89.1, 86.0, 83.3, 90.4 and 84.5.
+Per-exam scores: Model A 4.2, 0.6, 1.3, 2.1 and 2.1. Model B 86.4, 95.0, 96.0, 87.1 and 97.6.
 
 **Coverage map** (pooled over the 5 exams):
 
 | Pattern | Model A caught | Model A value escaped | Model B caught | Model B value escaped |
 | --- | --- | --- | --- | --- |
-| `fan_out_fan_in` | 0% | 100% | 89.2% | 32.6% |
-| `peel_chain` | 0% | 100% | 100% | 0% |
+| `fan_out_fan_in` | 9.3% | 93.4% | 89.6% | 23.7% |
+| `peel_chain` | 0.1% | 100% | 100% | 0% |
 
-- **Model A** looks perfect in practice but catches nothing on any of the 5 hidden exams (last exam: TP 0, FN 2,643). 98.5% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud. It never saw a peel chain in training.
-- **Model B** generalises much better (last exam: TP 2,277, FP 9, FN 366). Its top features are `median_hop_gap_s` (0.44) and `shared_funder_count` (0.32).
-  - Its weak spot is fan-out / fan-in: 89% of those wallets are caught, but 33% of the fraud value still escapes.
-  - It catches every peel-chain wallet on these exams. Peel chains were in its training data, so this isn't evidence it would generalise to fraud types it hasn't seen.
-- Mean escaped value per exam is in synthetic units: $8,321,300 for Model A and $1,057,476 for Model B.
+- **Model A** looks perfect in practice but misses almost everything on the hidden exams: it flags very few wallets, so 97.9% of fraud value escapes. On the last exam it flagged only 344 of 2,962 fraud wallets (TP 344, FN 2,618). 98.5% of its feature weight is on `age_seconds`, so it learnt the simulator's fixed timing, not fraud. It never saw a peel chain in training.
+- **Model B** generalises much better (last exam: TP 2,863, FP 12, FN 99). Its top features are `median_hop_gap_s` (0.44) and `shared_funder_count` (0.34).
+  - Its weak spot is fan-out / fan-in: 90% of those wallets are caught, but 24% of the fraud value still escapes.
+  - Peel chains were in its training data, so its 100% catch rate there isn't evidence it would generalise to fraud types it hasn't seen.
+- Mean escaped value per exam is in synthetic units: $7,933,316 for Model A and $587,289 for Model B.
 
 ### Real Solana devnet run
 
-Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`, re-scored with the current Model B). It flagged **12 of 14** at a score of 0.5 or higher, and all 12 were mule wallets (score 1.00). Two wallets were **not flagged**: the collector (0.02) and the source (0.19). An earlier Model B, trained before peel chains were added, also flagged the collector (13 of 14). Each mule moved 0.002 devnet SOL.
+Model B scored the 14 wallets from a real devnet fan-out / fan-in (`devnet_scores.csv`). It flagged **14 of 14** at a score of 0.5 or higher: all 12 mules (1.00), the collector (0.99) and the source (0.99). Each mule moved 0.002 devnet SOL.
+
+**How we got here:** an earlier Model B flagged only the 12 mules and missed the collector (0.02). We then added "burst" fan-in timing to the randomised training generator, and kept the change only because it also *raised* the exam mean: 92.2 → 92.4 on seed 42, and 90.4 → 92.8 averaged over seeds 42, 7 and 123. Because we changed the generator after seeing this devnet result, the 14 / 14 is **not an independent test**; it shows the model now covers this timing shape. The same change made the exam slightly easier for Model A (0.1 → 2.1).
 
 ## Solana devnet proof
 
@@ -73,6 +114,7 @@ node setup.mjs                          # creates devnet test wallets in wallets
 node fanout.mjs                         # real devnet run: 1 -> 12 mules -> 1 collector, writes devnet_tx.csv
 python ringer.py --devnet devnet_tx.csv # Model B scores the devnet wallets, writes devnet_scores.csv
 python ringer.py                        # Model A vs B, practice vs 5 fresh hidden exams, writes results.json
+python ringer.py --demo-seed 42         # same, with reproducible exam seeds (the numbers in this README)
 python -m http.server 8000              # then open http://localhost:8000/demo-ui/
 ```
 
@@ -87,6 +129,147 @@ node mcp-server/test-client.mjs                     # optional: calls all 3 tool
 ```
 
 The server runs `python3 ringer.py` from the repo root. Set `REDMULE_PYTHON` to use a different Python.
+
+### Example session
+
+Real output from `node mcp-server/test-client.mjs`. The absolute path is shortened, and nothing else is edited. `run_exam` with `demo_seed` is reproducible; without it, each call uses fresh secret exam seeds. `generate_training_data` uses a fresh random seed on every call, so its counts vary.
+
+**`run_exam {"demo_seed": 42}`**
+
+```json
+{
+  "private_mode": true,
+  "demo_seed": 42,
+  "n_exams": 5,
+  "models": {
+    "A": {
+      "name": "A: trained on unrandomised data",
+      "practice": 100,
+      "exam": 2.1,
+      "exam_min": 0.6,
+      "exam_max": 4.2,
+      "exam_runs": [4.2, 0.6, 1.3, 2.1, 2.1],
+      "overfit_gap": 97.9,
+      "escape_rate": 0.979,
+      "false_alarm_rate": 0,
+      "hints": [
+        "Weak on fan_out_fan_in (9% caught): generate targeted training data",
+        "Weak on peel_chain (0% caught): generate targeted training data",
+        "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12225,
+          "caught": 0.093,
+          "escaped_value_share": 0.934
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 720,
+          "caught": 0.001,
+          "escaped_value_share": 1
+        }
+      ]
+    },
+    "B": {
+      "name": "B: trained on randomised data",
+      "practice": 99.8,
+      "exam": 92.4,
+      "exam_min": 86.4,
+      "exam_max": 97.6,
+      "exam_runs": [86.4, 95, 96, 87.1, 97.6],
+      "overfit_gap": 7.4,
+      "escape_rate": 0.073,
+      "false_alarm_rate": 0.0031,
+      "hints": [
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12225,
+          "caught": 0.896,
+          "escaped_value_share": 0.237
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 720,
+          "caught": 1,
+          "escaped_value_share": 0
+        }
+      ]
+    }
+  }
+}
+```
+
+**`get_insights {}`**
+
+```json
+{
+  "models": {
+    "A": {
+      "hints": [
+        "Weak on fan_out_fan_in (9% caught): generate targeted training data",
+        "Weak on peel_chain (0% caught): generate targeted training data",
+        "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12225,
+          "caught": 0.093,
+          "escaped_value_share": 0.934
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 720,
+          "caught": 0.001,
+          "escaped_value_share": 1
+        }
+      ],
+      "top_features": ["age_seconds", "in_degree", "same_second_cohort"]
+    },
+    "B": {
+      "hints": [
+        "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12225,
+          "caught": 0.896,
+          "escaped_value_share": 0.237
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 720,
+          "caught": 1,
+          "escaped_value_share": 0
+        }
+      ],
+      "top_features": ["median_hop_gap_s", "shared_funder_count", "tx_in_count"]
+    }
+  }
+}
+```
+
+**`generate_training_data {"n_scenarios": 10}`**
+
+```json
+{
+  "path": "data/train_randomised.csv",
+  "wallets": 1818,
+  "scenarios": 10,
+  "fraud_share": 0.3823,
+  "private_mode": true,
+  "randomised": true
+}
+```
+
 
 ## What is mocked / not built yet
 
