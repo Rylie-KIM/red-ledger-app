@@ -75,6 +75,26 @@ class Gen:
             if self.randomised and r.random() < .3:  # mule does a little honest-looking noise
                 self.add(t_in + r.uniform(0, 5e4), m, self.wallet(), amt * .002)
 
+    # --- attack: peel chain (each hop forwards most of the balance and peels a little to a side wallet)
+    def peel_chain(self, sid):
+        r = self.r
+        src = self.wallet()
+        self.label(src, 1, "source", "peel_chain", sid)
+        bal = r.uniform(20_000, 200_000)
+        t = self.t0 + r.integers(0, 86_400 * 3)
+        prev, hops = src, int(r.integers(5, 16))
+        for h in range(hops):
+            nxt = self.wallet()
+            last = h == hops - 1
+            self.label(nxt, 1, "collector" if last else "mule", "peel_chain", sid)
+            fwd = bal * r.uniform(.90, .97)
+            t += r.lognormal(np.log(r.uniform(30, 3_000)), .8)
+            self.add(t, prev, nxt, fwd)
+            side = self.wallet()
+            self.label(side, 1, "mule", "peel_chain", sid)
+            self.add(t + r.uniform(1, 600), prev, side, bal - fwd)
+            prev, bal = nxt, fwd
+
     # --- honest look-alike: payroll (fan-out, staff then spend slowly to many places)
     def payroll(self, sid):
         r = self.r
@@ -119,7 +139,9 @@ class Gen:
     def build(self, n_fraud, n_honest):
         sid = 0
         for _ in range(n_fraud):
-            sid += 1; self.structuring(sid)
+            sid += 1
+            # peel chains only exist in the randomised generator (Model B training and the exam)
+            (self.peel_chain if self.randomised and self.r.random() < 1 / 3 else self.structuring)(sid)
         for _ in range(n_honest):
             sid += 1
             (self.payroll if self.r.random() < .5 else self.sweep)(sid)
@@ -194,6 +216,19 @@ def hints(df, scores, private):
     if private:
         out.append("Private mode: amount-based features are blind. Rely on network shape and timing.")
     return out[:3]
+
+
+def coverage(exams, scores_list):
+    """Per fraud pattern, pooled over all exams: share of attacker wallets flagged, share of value escaped."""
+    df = pd.concat(exams, ignore_index=True)
+    flagged = pd.concat([s >= .5 for s in scores_list], ignore_index=True)
+    out = []
+    for pat in sorted(df.loc[df["is_fraud"] == 1, "pattern"].unique()):
+        m = (df["is_fraud"] == 1) & (df["pattern"] == pat)
+        v = df.loc[m, "value_in"]
+        out.append(dict(pattern=pat, wallets=int(m.sum()), caught=round(float(flagged[m].mean()), 3),
+                        escaped_value_share=round(float(v[~flagged[m]].sum() / max(v.sum(), 1e-9)), 3)))
+    return out
 
 
 def dev_metrics(df, scores, model, feats):
@@ -302,10 +337,14 @@ def main():
     for name, tr in [("A: trained on unrandomised data", trainA), ("B: trained on randomised data", trainB)]:
         model = train(tr, feats)
         p_score, *_ = ringer_score(practice, pd.Series(model.predict_proba(practice[feats])[:, 1], practice.index))
-        runs = []
+        runs, all_scores = [], []
         for ex in exams:
             ex_scores = pd.Series(model.predict_proba(ex[feats])[:, 1], ex.index)
-            runs.append(ringer_score(ex, ex_scores))
+            runs.append(ringer_score(ex, ex_scores)); all_scores.append(ex_scores)
+        cov = coverage(exams, all_scores)
+        hint_list = [f"Weak on {c['pattern']} ({c['caught']:.0%} caught): generate targeted training data"
+                     for c in cov if c["caught"] < .7]
+        hint_list = (hint_list + hints(exam_last := exams[-1], ex_scores, private))[:4]
         exam = exams[-1]  # dev metrics and hints come from the last exam run
         scores_all = [r[0] for r in runs]
         e_mean = float(np.mean(scores_all))
@@ -320,7 +359,10 @@ def main():
         print(f"  Overfit gap            : {gap:5.1f} points")
         print(f"  Fraud value escaped    : ${escaped:,.0f} (mean per exam)")
         print(f"  Top features           : {', '.join(f'{f} ({w:.2f})' for f, w in top)}")
-        for h in hints(exam, ex_scores, private):
+        print(f"  Coverage (pooled over {N_EXAMS} exams):")
+        for c in cov:
+            print(f"    {c['pattern']:<16} caught {c['caught']:5.0%}   value escaped {c['escaped_value_share']:5.0%}")
+        for h in hint_list:
             print(f"  Hint: {h}")
         print()
         results["models"][name[0]] = dict(name=name, practice=round(p_score, 1), exam=round(e_mean, 1),
@@ -329,7 +371,7 @@ def main():
                                           escape_rate=round(E, 3), false_alarm_rate=round(F, 4),
                                           overfit_gap=round(gap, 1), escaped_value=round(escaped, 2),
                                           top_features=[f for f, _ in top],
-                                          hints=hints(exam, ex_scores, private),
+                                          hints=hint_list, coverage=cov,
                                           **dev_metrics(exam, ex_scores, model, feats))
     with open("results.json", "w") as fh:
         json.dump(results, fh, indent=2)

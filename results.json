@@ -19,56 +19,72 @@
       "escape_rate": 1.0,
       "false_alarm_rate": 0.0,
       "overfit_gap": 100.0,
-      "escaped_value": 4099032.09,
+      "escaped_value": 8321300.31,
       "top_features": [
         "age_seconds",
         "in_degree",
         "same_second_cohort"
       ],
       "hints": [
+        "Weak on fan_out_fan_in (0% caught): generate targeted training data",
+        "Weak on peel_chain (0% caught): generate targeted training data",
         "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
         "Private mode: amount-based features are blind. Rely on network shape and timing."
+      ],
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12995,
+          "caught": 0.0,
+          "escaped_value_share": 1.0
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 728,
+          "caught": 0.0,
+          "escaped_value_share": 1.0
+        }
       ],
       "precision": 0.0,
       "recall": 0.0,
       "f1": 0.0,
-      "accuracy": 0.4891,
+      "accuracy": 0.6272,
       "confusion": {
         "tp": 0,
         "fp": 0,
-        "tn": 4028,
-        "fn": 4208
+        "tn": 4447,
+        "fn": 2643
       },
       "pr_curve": [
         {
           "threshold": 0.025,
-          "precision": 0.5385,
-          "recall": 0.0017
+          "precision": 0.9478,
+          "recall": 0.0412
         },
         {
           "threshold": 0.075,
-          "precision": 0.5385,
-          "recall": 0.0017
+          "precision": 0.9533,
+          "recall": 0.0386
         },
         {
           "threshold": 0.125,
-          "precision": 0.5,
-          "recall": 0.0012
+          "precision": 0.9398,
+          "recall": 0.0295
         },
         {
           "threshold": 0.175,
-          "precision": 0.625,
-          "recall": 0.0012
+          "precision": 0.9872,
+          "recall": 0.0291
         },
         {
           "threshold": 0.225,
-          "precision": 0.0,
-          "recall": 0.0
+          "precision": 0.9848,
+          "recall": 0.0246
         },
         {
           "threshold": 0.275,
-          "precision": 0.0,
-          "recall": 0.0
+          "precision": 0.9844,
+          "recall": 0.0238
         },
         {
           "threshold": 0.325,
@@ -204,13 +220,13 @@
           1.0
         ],
         "fraud": [
-          4201,
+          2541,
+          18,
+          6,
+          13,
           0,
-          2,
-          5,
-          0,
-          0,
-          0,
+          64,
+          1,
           0,
           0,
           0,
@@ -226,12 +242,12 @@
           0
         ],
         "honest": [
-          4022,
-          1,
-          1,
+          4441,
           1,
           0,
-          3,
+          4,
+          0,
+          1,
           0,
           0,
           0,
@@ -251,178 +267,192 @@
     },
     "B": {
       "name": "B: trained on randomised data",
-      "practice": 99.8,
-      "exam": 77.1,
-      "exam_min": 59.8,
-      "exam_max": 85.2,
+      "practice": 99.9,
+      "exam": 86.7,
+      "exam_min": 83.3,
+      "exam_max": 90.4,
       "exam_runs": [
-        80.5,
-        81.4,
-        85.2,
-        78.5,
-        59.8
+        89.1,
+        86.0,
+        83.3,
+        90.4,
+        84.5
       ],
       "n_exams": 5,
-      "escape_rate": 0.228,
-      "false_alarm_rate": 0.0024,
-      "overfit_gap": 22.8,
-      "escaped_value": 919589.15,
+      "escape_rate": 0.13,
+      "false_alarm_rate": 0.0038,
+      "overfit_gap": 13.3,
+      "escaped_value": 1057476.2,
       "top_features": [
-        "age_seconds",
+        "median_hop_gap_s",
         "shared_funder_count",
-        "tx_in_count"
+        "same_second_cohort"
       ],
       "hints": [
         "Private mode: amount-based features are blind. Rely on network shape and timing."
       ],
-      "precision": 0.9974,
-      "recall": 0.9002,
-      "f1": 0.9463,
-      "accuracy": 0.9478,
+      "coverage": [
+        {
+          "pattern": "fan_out_fan_in",
+          "wallets": 12995,
+          "caught": 0.892,
+          "escaped_value_share": 0.326
+        },
+        {
+          "pattern": "peel_chain",
+          "wallets": 728,
+          "caught": 1.0,
+          "escaped_value_share": 0.0
+        }
+      ],
+      "precision": 0.9961,
+      "recall": 0.8615,
+      "f1": 0.9239,
+      "accuracy": 0.9471,
       "confusion": {
-        "tp": 3788,
-        "fp": 10,
-        "tn": 4018,
-        "fn": 420
+        "tp": 2277,
+        "fp": 9,
+        "tn": 4438,
+        "fn": 366
       },
       "pr_curve": [
         {
           "threshold": 0.025,
-          "precision": 0.9921,
-          "recall": 0.9805
+          "precision": 0.9809,
+          "recall": 0.9345
         },
         {
           "threshold": 0.075,
-          "precision": 0.9951,
-          "recall": 0.9724
+          "precision": 0.9902,
+          "recall": 0.9156
         },
         {
           "threshold": 0.125,
-          "precision": 0.9968,
-          "recall": 0.9639
+          "precision": 0.9914,
+          "recall": 0.9107
         },
         {
           "threshold": 0.175,
-          "precision": 0.9972,
-          "recall": 0.9432
+          "precision": 0.9942,
+          "recall": 0.9039
         },
         {
           "threshold": 0.225,
-          "precision": 0.9972,
-          "recall": 0.9301
+          "precision": 0.9945,
+          "recall": 0.8899
         },
         {
           "threshold": 0.275,
-          "precision": 0.9971,
-          "recall": 0.9111
+          "precision": 0.9953,
+          "recall": 0.8751
         },
         {
           "threshold": 0.325,
-          "precision": 0.9971,
-          "recall": 0.9095
+          "precision": 0.9957,
+          "recall": 0.8729
         },
         {
           "threshold": 0.375,
-          "precision": 0.9971,
-          "recall": 0.904
+          "precision": 0.9957,
+          "recall": 0.8695
         },
         {
           "threshold": 0.425,
-          "precision": 0.9971,
-          "recall": 0.9023
+          "precision": 0.9957,
+          "recall": 0.8683
         },
         {
           "threshold": 0.475,
-          "precision": 0.9974,
-          "recall": 0.9002
+          "precision": 0.9956,
+          "recall": 0.8619
         },
         {
           "threshold": 0.525,
-          "precision": 0.9974,
-          "recall": 0.8997
+          "precision": 0.9961,
+          "recall": 0.8593
         },
         {
           "threshold": 0.575,
-          "precision": 0.9976,
-          "recall": 0.899
+          "precision": 0.9964,
+          "recall": 0.8468
         },
         {
           "threshold": 0.625,
-          "precision": 0.9979,
-          "recall": 0.8988
+          "precision": 0.9964,
+          "recall": 0.846
         },
         {
           "threshold": 0.675,
-          "precision": 0.9987,
-          "recall": 0.8983
+          "precision": 0.9964,
+          "recall": 0.8449
         },
         {
           "threshold": 0.725,
-          "precision": 0.9989,
-          "recall": 0.8926
+          "precision": 0.9964,
+          "recall": 0.8377
         },
         {
           "threshold": 0.775,
-          "precision": 0.9992,
-          "recall": 0.8857
+          "precision": 0.9968,
+          "recall": 0.8237
         },
         {
           "threshold": 0.825,
-          "precision": 0.9992,
-          "recall": 0.87
+          "precision": 0.9967,
+          "recall": 0.812
         },
         {
           "threshold": 0.875,
-          "precision": 0.9997,
-          "recall": 0.8517
+          "precision": 0.9972,
+          "recall": 0.8006
         },
         {
           "threshold": 0.925,
-          "precision": 0.9997,
-          "recall": 0.8051
+          "precision": 0.998,
+          "recall": 0.7745
         },
         {
           "threshold": 0.975,
-          "precision": 1.0,
-          "recall": 0.6262
+          "precision": 0.9984,
+          "recall": 0.7177
         }
       ],
       "feature_importance": [
         {
-          "feature": "age_seconds",
-          "weight": 0.577
+          "feature": "median_hop_gap_s",
+          "weight": 0.4406
         },
         {
           "feature": "shared_funder_count",
-          "weight": 0.2667
-        },
-        {
-          "feature": "tx_in_count",
-          "weight": 0.0728
-        },
-        {
-          "feature": "top_dest_share",
-          "weight": 0.0423
-        },
-        {
-          "feature": "median_hop_gap_s",
-          "weight": 0.0229
-        },
-        {
-          "feature": "out_degree",
-          "weight": 0.0117
-        },
-        {
-          "feature": "in_degree",
-          "weight": 0.0029
+          "weight": 0.3232
         },
         {
           "feature": "same_second_cohort",
-          "weight": 0.0028
+          "weight": 0.0576
+        },
+        {
+          "feature": "age_seconds",
+          "weight": 0.0549
+        },
+        {
+          "feature": "tx_in_count",
+          "weight": 0.0383
+        },
+        {
+          "feature": "in_degree",
+          "weight": 0.0295
+        },
+        {
+          "feature": "top_dest_share",
+          "weight": 0.0282
+        },
+        {
+          "feature": "out_degree",
+          "weight": 0.0252
         },
         {
           "feature": "tx_out_count",
-          "weight": 0.0009
+          "weight": 0.0026
         }
       ],
       "score_hist": {
@@ -450,48 +480,48 @@
           1.0
         ],
         "fraud": [
-          96,
-          32,
-          31,
-          96,
-          95,
-          29,
-          19,
+          197,
+          35,
           9,
-          10,
-          3,
+          23,
+          45,
+          26,
           2,
-          3,
-          1,
           9,
-          36,
-          38,
-          65,
-          97,
-          570,
-          2967
+          4,
+          16,
+          17,
+          24,
+          1,
+          4,
+          34,
+          28,
+          48,
+          52,
+          80,
+          1989
         ],
         "honest": [
-          4006,
+          4420,
           5,
-          5,
+          2,
+          7,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
           1,
           0,
           0,
           0,
-          0,
           1,
           0,
           1,
-          0,
-          2,
-          2,
-          2,
-          0,
-          2,
-          0,
-          0,
-          1
+          3,
+          3
         ]
       }
     }
