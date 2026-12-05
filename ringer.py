@@ -57,8 +57,11 @@ class Gen:
         if self.randomised:
             n = int(r.integers(5, 400 if self.hard else 250))
             gap_scale = r.uniform(5, 3_000) * (8 if self.hard and r.random() < .5 else 1)
+            burst = r.random() < .3  # near-simultaneous fan-in: short hop, all mules forward at once
+            if burst:
+                gap_scale = r.uniform(5, 60)
         else:
-            n, gap_scale = 100, 60
+            n, gap_scale, burst = 100, 60, False
         start = self.t0 + r.integers(0, 86_400 * 3)
         self.label(src, 1, "source", "fan_out_fan_in", sid)
         self.label(col, 1, "collector", "fan_out_fan_in", sid)
@@ -66,8 +69,8 @@ class Gen:
             m = self.wallet()
             self.label(m, 1, "mule", "fan_out_fan_in", sid)
             amt = total / n * (r.uniform(.6, 1.4) if self.randomised else 1)
-            t_in = start + (r.exponential(gap_scale * 3) if self.randomised else 0)
-            hop = r.lognormal(np.log(gap_scale), .8) if self.randomised else gap_scale
+            t_in = start + (r.exponential(gap_scale * (.1 if burst else 3)) if self.randomised else 0)
+            hop = r.lognormal(np.log(gap_scale), .1 if burst else .8) if self.randomised else gap_scale
             self.add(t_in, src, m, amt)
             k = int(r.integers(1, 4)) if self.randomised else 1
             for j in range(k):  # mule may forward in pieces

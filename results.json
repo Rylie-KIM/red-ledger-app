@@ -1,32 +1,33 @@
 {
   "private_mode": true,
   "n_exams": 5,
+  "demo_seed": 42,
   "models": {
     "A": {
       "name": "A: trained on unrandomised data",
       "practice": 100.0,
-      "exam": 0.0,
-      "exam_min": 0.0,
-      "exam_max": 0.0,
+      "exam": 2.1,
+      "exam_min": 0.6,
+      "exam_max": 4.2,
       "exam_runs": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
+        4.2,
+        0.6,
+        1.3,
+        2.1,
+        2.1
       ],
       "n_exams": 5,
-      "escape_rate": 1.0,
+      "escape_rate": 0.979,
       "false_alarm_rate": 0.0,
-      "overfit_gap": 100.0,
-      "escaped_value": 8321300.31,
+      "overfit_gap": 97.9,
+      "escaped_value": 7933315.67,
       "top_features": [
         "age_seconds",
         "in_degree",
         "same_second_cohort"
       ],
       "hints": [
-        "Weak on fan_out_fan_in (0% caught): generate targeted training data",
+        "Weak on fan_out_fan_in (9% caught): generate targeted training data",
         "Weak on peel_chain (0% caught): generate targeted training data",
         "Missing many mule wallets: train on randomised timing and sizes, and use shared_funder_count + top_dest_share (they survive hidden amounts).",
         "Private mode: amount-based features are blind. Rely on network shape and timing."
@@ -34,127 +35,127 @@
       "coverage": [
         {
           "pattern": "fan_out_fan_in",
-          "wallets": 12995,
-          "caught": 0.0,
-          "escaped_value_share": 1.0
+          "wallets": 12225,
+          "caught": 0.093,
+          "escaped_value_share": 0.934
         },
         {
           "pattern": "peel_chain",
-          "wallets": 728,
-          "caught": 0.0,
+          "wallets": 720,
+          "caught": 0.001,
           "escaped_value_share": 1.0
         }
       ],
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
-      "accuracy": 0.6272,
+      "precision": 1.0,
+      "recall": 0.1161,
+      "f1": 0.2081,
+      "accuracy": 0.6317,
       "confusion": {
-        "tp": 0,
+        "tp": 344,
         "fp": 0,
-        "tn": 4447,
-        "fn": 2643
+        "tn": 4147,
+        "fn": 2618
       },
       "pr_curve": [
         {
           "threshold": 0.025,
-          "precision": 0.9478,
-          "recall": 0.0412
+          "precision": 0.9785,
+          "recall": 0.154
         },
         {
           "threshold": 0.075,
-          "precision": 0.9533,
-          "recall": 0.0386
+          "precision": 0.9805,
+          "recall": 0.1529
         },
         {
           "threshold": 0.125,
-          "precision": 0.9398,
-          "recall": 0.0295
+          "precision": 0.9838,
+          "recall": 0.1431
         },
         {
           "threshold": 0.175,
-          "precision": 0.9872,
-          "recall": 0.0291
+          "precision": 0.9952,
+          "recall": 0.1415
         },
         {
           "threshold": 0.225,
-          "precision": 0.9848,
-          "recall": 0.0246
+          "precision": 0.9952,
+          "recall": 0.1398
         },
         {
           "threshold": 0.275,
-          "precision": 0.9844,
-          "recall": 0.0238
+          "precision": 0.9951,
+          "recall": 0.1381
         },
         {
           "threshold": 0.325,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.375,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.425,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.475,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.525,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.575,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.625,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.675,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.725,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.775,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.825,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.875,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.925,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         },
         {
           "threshold": 0.975,
           "precision": 1.0,
-          "recall": 0.0
+          "recall": 0.1161
         }
       ],
       "feature_importance": [
@@ -220,15 +221,13 @@
           1.0
         ],
         "fraud": [
-          2541,
-          18,
-          6,
-          13,
+          2509,
+          17,
+          12,
+          10,
           0,
-          64,
-          1,
-          0,
-          0,
+          68,
+          2,
           0,
           0,
           0,
@@ -239,15 +238,17 @@
           0,
           0,
           0,
-          0
+          0,
+          0,
+          344
         ],
         "honest": [
-          4441,
-          1,
+          4137,
+          3,
           0,
-          4,
+          5,
           0,
-          1,
+          2,
           0,
           0,
           0,
@@ -267,26 +268,26 @@
     },
     "B": {
       "name": "B: trained on randomised data",
-      "practice": 99.9,
-      "exam": 86.7,
-      "exam_min": 83.3,
-      "exam_max": 90.4,
+      "practice": 99.8,
+      "exam": 92.4,
+      "exam_min": 86.4,
+      "exam_max": 97.6,
       "exam_runs": [
-        89.1,
-        86.0,
-        83.3,
-        90.4,
-        84.5
+        86.4,
+        95.0,
+        96.0,
+        87.1,
+        97.6
       ],
       "n_exams": 5,
-      "escape_rate": 0.13,
-      "false_alarm_rate": 0.0038,
-      "overfit_gap": 13.3,
-      "escaped_value": 1057476.2,
+      "escape_rate": 0.073,
+      "false_alarm_rate": 0.0031,
+      "overfit_gap": 7.4,
+      "escaped_value": 587289.05,
       "top_features": [
         "median_hop_gap_s",
         "shared_funder_count",
-        "same_second_cohort"
+        "tx_in_count"
       ],
       "hints": [
         "Private mode: amount-based features are blind. Rely on network shape and timing."
@@ -294,165 +295,165 @@
       "coverage": [
         {
           "pattern": "fan_out_fan_in",
-          "wallets": 12995,
-          "caught": 0.892,
-          "escaped_value_share": 0.326
+          "wallets": 12225,
+          "caught": 0.896,
+          "escaped_value_share": 0.237
         },
         {
           "pattern": "peel_chain",
-          "wallets": 728,
+          "wallets": 720,
           "caught": 1.0,
           "escaped_value_share": 0.0
         }
       ],
-      "precision": 0.9961,
-      "recall": 0.8615,
-      "f1": 0.9239,
-      "accuracy": 0.9471,
+      "precision": 0.9958,
+      "recall": 0.9666,
+      "f1": 0.981,
+      "accuracy": 0.9844,
       "confusion": {
-        "tp": 2277,
-        "fp": 9,
-        "tn": 4438,
-        "fn": 366
+        "tp": 2863,
+        "fp": 12,
+        "tn": 4135,
+        "fn": 99
       },
       "pr_curve": [
         {
           "threshold": 0.025,
-          "precision": 0.9809,
-          "recall": 0.9345
+          "precision": 0.9888,
+          "recall": 0.9878
         },
         {
           "threshold": 0.075,
-          "precision": 0.9902,
-          "recall": 0.9156
+          "precision": 0.9915,
+          "recall": 0.9804
         },
         {
           "threshold": 0.125,
-          "precision": 0.9914,
-          "recall": 0.9107
+          "precision": 0.9938,
+          "recall": 0.9774
         },
         {
           "threshold": 0.175,
-          "precision": 0.9942,
-          "recall": 0.9039
+          "precision": 0.9938,
+          "recall": 0.975
         },
         {
           "threshold": 0.225,
-          "precision": 0.9945,
-          "recall": 0.8899
+          "precision": 0.9941,
+          "recall": 0.9747
         },
         {
           "threshold": 0.275,
-          "precision": 0.9953,
-          "recall": 0.8751
+          "precision": 0.9941,
+          "recall": 0.9723
         },
         {
           "threshold": 0.325,
-          "precision": 0.9957,
-          "recall": 0.8729
+          "precision": 0.9941,
+          "recall": 0.971
         },
         {
           "threshold": 0.375,
-          "precision": 0.9957,
-          "recall": 0.8695
+          "precision": 0.9945,
+          "recall": 0.9689
         },
         {
           "threshold": 0.425,
-          "precision": 0.9957,
-          "recall": 0.8683
+          "precision": 0.9948,
+          "recall": 0.9679
         },
         {
           "threshold": 0.475,
-          "precision": 0.9956,
-          "recall": 0.8619
+          "precision": 0.9951,
+          "recall": 0.9673
         },
         {
           "threshold": 0.525,
-          "precision": 0.9961,
-          "recall": 0.8593
+          "precision": 0.9958,
+          "recall": 0.9662
         },
         {
           "threshold": 0.575,
-          "precision": 0.9964,
-          "recall": 0.8468
+          "precision": 0.9958,
+          "recall": 0.9656
         },
         {
           "threshold": 0.625,
-          "precision": 0.9964,
-          "recall": 0.846
+          "precision": 0.9958,
+          "recall": 0.9639
         },
         {
           "threshold": 0.675,
-          "precision": 0.9964,
-          "recall": 0.8449
+          "precision": 0.9958,
+          "recall": 0.9612
         },
         {
           "threshold": 0.725,
-          "precision": 0.9964,
-          "recall": 0.8377
+          "precision": 0.9961,
+          "recall": 0.9602
         },
         {
           "threshold": 0.775,
           "precision": 0.9968,
-          "recall": 0.8237
+          "recall": 0.9551
         },
         {
           "threshold": 0.825,
-          "precision": 0.9967,
-          "recall": 0.812
+          "precision": 0.9968,
+          "recall": 0.9534
         },
         {
           "threshold": 0.875,
-          "precision": 0.9972,
-          "recall": 0.8006
+          "precision": 0.9968,
+          "recall": 0.9477
         },
         {
           "threshold": 0.925,
-          "precision": 0.998,
-          "recall": 0.7745
+          "precision": 0.9968,
+          "recall": 0.9355
         },
         {
           "threshold": 0.975,
-          "precision": 0.9984,
-          "recall": 0.7177
+          "precision": 0.9978,
+          "recall": 0.8987
         }
       ],
       "feature_importance": [
         {
           "feature": "median_hop_gap_s",
-          "weight": 0.4406
+          "weight": 0.4439
         },
         {
           "feature": "shared_funder_count",
-          "weight": 0.3232
-        },
-        {
-          "feature": "same_second_cohort",
-          "weight": 0.0576
-        },
-        {
-          "feature": "age_seconds",
-          "weight": 0.0549
+          "weight": 0.3376
         },
         {
           "feature": "tx_in_count",
-          "weight": 0.0383
+          "weight": 0.0569
         },
         {
-          "feature": "in_degree",
-          "weight": 0.0295
+          "feature": "age_seconds",
+          "weight": 0.0491
         },
         {
           "feature": "top_dest_share",
-          "weight": 0.0282
+          "weight": 0.0279
         },
         {
           "feature": "out_degree",
-          "weight": 0.0252
+          "weight": 0.0275
+        },
+        {
+          "feature": "in_degree",
+          "weight": 0.0244
+        },
+        {
+          "feature": "same_second_cohort",
+          "weight": 0.0232
         },
         {
           "feature": "tx_out_count",
-          "weight": 0.0026
+          "weight": 0.0093
         }
       ],
       "score_hist": {
@@ -480,48 +481,48 @@
           1.0
         ],
         "fraud": [
-          197,
-          35,
-          9,
-          23,
-          45,
-          26,
+          49,
+          14,
+          10,
           2,
-          9,
+          3,
           4,
-          16,
-          17,
-          24,
-          1,
+          6,
+          7,
+          0,
           4,
-          34,
-          28,
-          48,
-          52,
-          80,
-          1989
+          2,
+          4,
+          4,
+          7,
+          13,
+          6,
+          12,
+          25,
+          64,
+          2726
         ],
         "honest": [
-          4420,
-          5,
-          2,
-          7,
-          1,
-          1,
-          1,
-          0,
-          0,
+          4120,
+          8,
           1,
           0,
           1,
           0,
-          0,
-          0,
+          1,
           1,
           0,
-          1,
           3,
-          3
+          0,
+          0,
+          0,
+          0,
+          2,
+          1,
+          0,
+          0,
+          1,
+          8
         ]
       }
     }
