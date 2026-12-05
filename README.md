@@ -20,6 +20,12 @@
 
 <br>
 
+<a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4"><img src="docs/images/demo-video-poster.jpg" alt="Watch the 2-minute RedMule demo video (with voice-over)" width="100%"></a>
+
+<sub><b>▶ <a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4">Watch the 2-minute demo</a></b> (MP4, voice-over made with ElevenLabs) · or <a href="docs/media/redmule-demo.mp4">download it</a></sub>
+
+<br><br>
+
 <img src="docs/images/hero.jpg" alt="RedMule landing page: a 3D graph of the real Solana devnet laundering run, one source fanning out to 12 mule wallets and back into one collector, every wallet flagged red by the model" width="100%">
 
 <sub>The landing page. The 3D graph is the <b>real devnet run</b>: 1 source → 12 mules → 1 collector. Red means flagged by Model B.</sub>
@@ -328,7 +334,9 @@ curl -s -X POST localhost:8000/api/models/train -H "$K" -H 'Content-Type: applic
 
 ## Demo
 
-**Demo video:** TODO: add link
+**Demo video (2 min, with voice-over):** [watch on GitHub](https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4) · file: [`docs/media/redmule-demo.mp4`](docs/media/redmule-demo.mp4)
+
+<a href="https://github.com/Rylie-KIM/red-ledger-app/blob/main/docs/media/redmule-demo.mp4"><img src="docs/images/demo-video-poster.jpg" alt="RedMule demo video" width="60%"></a>
 
 The narration in the demo video is voiced with **[ElevenLabs](https://elevenlabs.io)**. The product itself has no voice feature. An in-app voice is on the roadmap in [`docs/VISION.md`](docs/VISION.md).
 
