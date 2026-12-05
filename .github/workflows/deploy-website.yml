@@ -1,11 +1,13 @@
-# Deploys website/ to Cloudflare Pages (project "redmule" → https://redmule.euanb08.workers.dev).
-# One-time setup: add repo secrets CLOUDFLARE_API_TOKEN (permission: Cloudflare Pages Edit)
-# and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions.
+# Deploys the RedMule site (demo-ui/, see wrangler.jsonc) to the Cloudflare Worker "redmule"
+# → https://redmule.euanb08.workers.dev, on every push to main that touches it.
+# One-time setup (repo Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  (Cloudflare → My Profile → API Tokens → "Edit Cloudflare Workers" template)
+#   CLOUDFLARE_ACCOUNT_ID (Cloudflare → Workers & Pages → Account ID, on the right)
 name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["website/**", "server.json", ".github/workflows/deploy-website.yml"]
+    paths: ["demo-ui/**", "wrangler.jsonc", "server.json", ".github/workflows/deploy-website.yml"]
   workflow_dispatch:
 concurrency: deploy-website
 jobs:
@@ -16,20 +18,16 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Skip if Cloudflare secrets aren't set (e.g. the site is deployed by Pages' own Git integration)
-        id: gate
-        run: echo "go=${{ env.CLOUDFLARE_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - name: Stop if the Cloudflare secrets aren't set yet
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets (see DEPLOY.md)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
-        if: steps.gate.outputs.go == 'true'
       - uses: actions/setup-node@v4
-        if: steps.gate.outputs.go == 'true'
         with: { node-version: 22 }
       - name: Keep the MCP manifest on the site in sync
-        if: steps.gate.outputs.go == 'true'
-        run: mkdir -p website/.well-known demo-ui/.well-known && cp server.json website/.well-known/mcp.json && cp server.json demo-ui/.well-known/mcp.json
-      - name: Create the Pages project if it doesn't exist
-        if: steps.gate.outputs.go == 'true'
-        run: npx -y wrangler@4 pages project create redmule --production-branch=main || true
+        run: mkdir -p demo-ui/.well-known && cp server.json demo-ui/.well-known/mcp.json
       - name: Deploy
-        if: steps.gate.outputs.go == 'true'
-        run: npx -y wrangler@4 pages deploy website --project-name=redmule --branch=main
+        run: npx -y wrangler@4 deploy

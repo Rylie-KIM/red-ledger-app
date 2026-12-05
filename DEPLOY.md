@@ -6,15 +6,21 @@ Three things, each done once from a browser. No laptop terminal needed.
 
 All three steps read from `main`. Merge https://github.com/Rylie-KIM/red-ledger-app/pull/2 (green **Merge** button at the bottom; mark it ready for review first if GitHub asks).
 
-## 1. Website → Cloudflare (done)
+## 1. Website → Cloudflare Worker
 
-Live at https://redmule.euanb08.workers.dev: a Cloudflare Worker that serves `demo-ui/` (configured in
-`wrangler.jsonc`), including `/llms.txt` and `/.well-known/mcp.json` so agents can find the MCP.
+Live at https://redmule.euanb08.workers.dev: the Cloudflare Worker `redmule` serves `demo-ui/` (see `wrangler.jsonc`),
+including `/llms.txt` and `/.well-known/mcp.json` so agents can find the MCP. The **Deploy website** workflow deploys it
+from this repo on every push to `main`. One-time setup:
 
-The Worker builds from the fork **euanbrown08/red-ledger-app** (branch `main`), not from this repo. After changes
-land here, open https://github.com/euanbrown08/red-ledger-app and click **Sync fork** → **Update branch**;
-Cloudflare then rebuilds automatically. To skip that step, reconnect the Worker to `Rylie-KIM/red-ledger-app`
-under the Worker's **Settings** → **Builds** (the repo owner has to allow the Cloudflare GitHub app).
+1. Cloudflare → avatar (top right) → **My Profile** → **API Tokens** → **Create Token** → **Edit Cloudflare Workers** →
+   **Use template**. Under Account Resources pick your account, under Zone Resources pick **All zones**, then
+   **Continue to summary** → **Create Token**. Copy it.
+2. Cloudflare → **Workers & Pages**: copy the **Account ID** shown on the right.
+3. GitHub → this repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+   `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (the ID).
+4. **Actions** → **Deploy website** → **Run workflow**.
+5. In the Worker's **Settings** → **Builds**, click **Disable builds**. It was connected to a one-off copy of this repo
+   (`euanbrown08/red-ledger-app`), which never updates.
 
 ## 2. Exam server → Render (~5 min, free)
 
