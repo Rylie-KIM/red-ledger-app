@@ -348,34 +348,6 @@ window.__redmuleLiveData = async function () {
   <div id="panelBody"></div>
 </aside>
 
-<!-- ================= 02 THE FLIP ================= -->
-<section id="flip">
-  <div class="sec-head reveal"><div class="idx">THE FLIP</div><h2>Practice lies. The exam doesn't.</h2></div>
-  <div class="flip" id="flipBody"></div>
-  <p class="foot">* Exam scores are on freshly generated data the model has never seen. Escaped value is the fraud value that went unflagged.</p>
-</section>
-
-<!-- ================= 03 METRICS ================= -->
-<section id="dev">
-  <div class="sec-head reveal"><div class="idx">RESULTS</div><h2>For the engineers: the numbers behind the score.</h2></div>
-  <div class="m-top reveal">
-    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
-    <div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms) <span id="formulaCalc" style="color:var(--muted)"></span></div>
-  </div>
-  <div class="kpis reveal" id="tiles"></div>
-  <div class="m-grid reveal" id="mgrid"></div>
-  <p class="foot">* Escape rate is value-weighted. Wallet-level results on the hidden exam, threshold 0.5.</p>
-</section>
-
-<!-- ================= 04 INSIGHTS ================= -->
-<section id="insights" style="min-height:70vh">
-  <div class="sec-head reveal"><div class="idx">INSIGHTS</div><h2>What we'd fix next, in order.</h2></div>
-  <div class="ins reveal">
-    <p class="lede">Each note is generated from where a model actually failed on the exam, not from a template. Coral means fraud got through; amber means it's a caveat worth knowing.</p>
-    <ol class="fix" id="hints"></ol>
-  </div>
-</section>
-
 <!-- ================= 05 HOW IT WORKS ================= -->
 
 
@@ -647,9 +619,6 @@ document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
   else $('#status').title = 'Missing: ' + [!realResults && 'results.json', !tx && 'devnet_tx.csv', !scores && 'devnet_scores.csv'].filter(Boolean).join(', ');
   buildTicker(R, realResults, graphFacts(graph.tx), realGraph);
   try { buildHero(graph, realGraph); } catch (e) { console.warn('Hero could not render:', e); }
-  buildFlip(R);
-  buildDev(R, 'A');
-  buildHints(R);
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
     buildDev(R, b.dataset.m);
