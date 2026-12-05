@@ -45,7 +45,12 @@ def scan_text(path: str, content: str) -> list[dict]:
         for a in addrs:
             if a in line:
                 findings.append(dict(path=path, line=lineno, finding="devnet wallet address", match=a))
-    return findings
+    seen, unique = set(), []  # one finding per (line, rule, match)
+    for f in findings:
+        k = (f["line"], f["finding"], f["match"])
+        if k not in seen:
+            seen.add(k); unique.append(f)
+    return unique
 
 
 def scan_files(files: list[tuple[str, str]]) -> list[dict]:
