@@ -157,6 +157,7 @@ redmule/
 │   └── detect.py              # implements the detector contract (section 10)
 ├── showcase/                  # Upbit importer and replay (read-only)
 ├── demo-ui/                   # graph view, score panel, escaped counter, coverage map
+├── website/                   # public landing page (static HTML, no build step)
 ├── integrations/              # n8n workflow export, ElevenLabs voice scripts
 ├── data/                      # generated datasets (gitignored)
 └── .env.example
