@@ -310,6 +310,7 @@ def main():
     ap.add_argument("--generate", action="store_true", help="only write a training set to data/ and print JSON")
     ap.add_argument("--n-scenarios", type=int, default=120)
     ap.add_argument("--unrandomised", action="store_true", help="with --generate: fixed-timing simulator data")
+    ap.add_argument("--demo-seed", type=int, help="reproducible demo: derive the exam seeds from N (default: fresh secret seeds)")
     args = ap.parse_args()
     private = not args.public
     feats = [c for c in FEATURES_PUBLIC if not (private and c in PRIVATE_HIDDEN)]
@@ -319,21 +320,25 @@ def main():
     if args.generate:
         return generate(args.n_scenarios, not args.unrandomised, private)
 
-    print(f"RedMule  |  private mode {'ON (amounts hidden)' if private else 'OFF'}\n")
+    print(f"RedMule  |  private mode {'ON (amounts hidden)' if private else 'OFF'}  |  "
+          f"{'exam seeds: fresh + secret' if args.demo_seed is None else f'demo seed {args.demo_seed} (reproducible)'}\n")
     _, trainA = dataset(1, randomised=False, hard=False, n_fraud=40, n_honest=40, private=private)
     _, practice = dataset(2, randomised=False, hard=False, n_fraud=15, n_honest=15, private=private)
     _, trainB = dataset(3, randomised=True, hard=False, n_fraud=60, n_honest=60, private=private)
     trainA.to_csv("data/train_unrandomised.csv"); trainB.to_csv("data/train_randomised.csv")
     # K fresh hidden exams, each from its own secret seed; both models sit the same exams
     exams = []
-    for _ in range(N_EXAMS):
-        exam_tx, exam = dataset(secrets.randbits(32), randomised=True, hard=True,
+    # default: fresh secret seeds (product behaviour); --demo-seed N makes a recorded demo reproducible
+    seeds = ([secrets.randbits(32) for _ in range(N_EXAMS)] if args.demo_seed is None else
+             np.random.SeedSequence(args.demo_seed).generate_state(N_EXAMS).tolist())
+    for seed in seeds:
+        exam_tx, exam = dataset(seed, randomised=True, hard=True,
                                 n_fraud=20, n_honest=25, private=private)
         exams.append(exam)
     exam_tx.to_csv("data/exam_transactions.csv", index=False)
     exam.drop(columns=["is_fraud", "role", "pattern", "scenario_id"]).to_csv("data/exam_features_no_labels.csv")
 
-    results = {"private_mode": private, "n_exams": N_EXAMS, "models": {}}
+    results = {"private_mode": private, "n_exams": N_EXAMS, "demo_seed": args.demo_seed, "models": {}}
     for name, tr in [("A: trained on unrandomised data", trainA), ("B: trained on randomised data", trainB)]:
         model = train(tr, feats)
         p_score, *_ = ringer_score(practice, pd.Series(model.predict_proba(practice[feats])[:, 1], practice.index))
@@ -354,7 +359,7 @@ def main():
         top = sorted(zip(feats, model.feature_importances_), key=lambda x: -x[1])[:3]
         print(f"Model {name}")
         print(f"  Practice RedMule Score : {p_score:5.1f}")
-        print(f"  EXAM RedMule Score: {e_mean:.1f} (mean of {N_EXAMS} fresh exams, "
+        print(f"  EXAM RedMule Score: {e_mean:.1f} (mean of {N_EXAMS} {'fresh' if args.demo_seed is None else 'seeded'} exams, "
               f"range {min(scores_all):.1f}–{max(scores_all):.1f})   (escape {E:.0%}, false alarms {F:.1%})")
         print(f"  Overfit gap            : {gap:5.1f} points")
         print(f"  Fraud value escaped    : ${escaped:,.0f} (mean per exam)")
