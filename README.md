@@ -372,7 +372,7 @@ We'd rather you hear this from us:
 
 - **Hein Htet Phyo**: ML (generator, features, Model A/B, hidden exam, scoring), the Solana devnet run, product direction and integration
 - **Seoyeon Kim**
-- **Euan**
+- **Euan Brown**: AI researcher (Prompt injection, model hijacking, and defence mechanisms), first-year undergrad looking to get into finance
 - **Melissa**
 
 **AI disclosure.** Built with AI coding agents, directed by a human at every step:
