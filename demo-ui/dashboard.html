@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keane Payments · RedMule workspace</title>
+<title>Keane Payments · RedMule MCP run analysis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6EAF2' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='3.5' cy='12' r='2'/%3E%3Ccircle cx='20.5' cy='12' r='2'/%3E%3Cpath d='M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="snapshot.js"></script>
-<script src="api.js"></script>
+<script src="apibase.js?v=1"></script>
+<script src="api.js?v=4"></script>
 <style>
   :root { --bg:#070B14; --purple:#22D3EE; --green:#34D399; --red:#FB7185; --amber:#FBBF24;
           --text:#ECEDF3; --muted:#9A9CB0; --dim:#5E6075; --card:rgba(255,255,255,0.04); --line:rgba(255,255,255,0.08);
@@ -132,7 +133,7 @@
 <header>
   <a class="home" href="index.html"><canvas id="orbLogo" width="72" height="72" aria-hidden="true"></canvas><b>RedMule</b></a>
   <div class="brand">
-    <span id="wsName">Keane Payments</span> · RedMule workspace<small>developer dashboard</small></div>
+    <span id="wsName">Keane Payments</span> · RedMule workspace<small>MCP run analysis: exams, data and retrains run by the coding agent</small></div>
   <span class="spacer"></span>
   <span class="api-badge" id="apiPill">checking…</span>
   <span class="pill" id="examPill" hidden>Exam server</span>
@@ -146,70 +147,83 @@
     <div class="label" style="margin-bottom:14px">Workspace API not reachable</div>
     <h2>Start the backend</h2>
     <code>make dev</code>
-    <p>This dashboard talks to the RedMule workspace API at <span class="mono" id="offBase"></span>.<br>
+    <p>This page talks to the RedMule workspace API at <span class="mono" id="offBase"></span>.<br>
       Run the command above from the repo root, then reload this page.</p>
     <p style="margin-top:14px"><button class="small" id="retry">Retry connection</button></p>
   </section>
 
   <div id="app" hidden>
-    <section class="card">
-      <div class="controls">
-        <div class="field">
-          <span class="label">Model</span>
-          <select id="model"></select>
-        </div>
-        <button class="primary" id="btnExam"><span class="spin"></span>Run hidden exam</button>
-        <button id="btnGen"><span class="spin"></span>Generate targeted data</button>
-        <button class="green" id="btnTrain"><span class="spin"></span>Retrain</button>
-        <span class="spacer"></span>
-        <span class="na" id="actionNote"></span>
-      </div>
-      <div class="err" id="actionErr"></div>
-      <div class="notice" id="actionNotice"></div>
+    <div class="topbar">
+      <div><h1>MCP run analysis</h1><p class="lead">What the coding agent did through the MCP tools, and how the detector changed.</p></div>
+      <span class="spacer"></span>
+      <span class="agentpill" id="agentPill"><i></i><span>No agent activity yet</span></span>
+    </div>
+
+    <section class="card hero" id="loopCard">
+      <div class="h"><span class="label">Loop result</span><span class="sub">starter model → same model after targeted data and retraining</span></div>
+      <div id="loopOut" class="na">No retrained model has been examined yet. Ask the agent to run the loop (see the timeline).</div>
     </section>
 
     <div class="grid">
-      <div class="c8 stack">
-        <section class="card">
-          <div class="h"><span class="label">RedMule Score per run</span><span class="sub">hidden exam · fresh seed every run</span></div>
-          <div class="chartbox"><canvas id="chart"></canvas></div>
-          <div class="na" id="chartEmpty" hidden>No exam runs yet. Run a hidden exam to see the score history.</div>
-        </section>
-        <section class="card">
-          <div class="h"><span class="label">Exam runs</span><span class="sub" id="runsCount"></span></div>
-          <div class="tablewrap">
-            <table>
-              <thead><tr><th>Run</th><th>Time</th><th>Model</th><th>RedMule Score</th><th>Escape</th><th>False alarms</th><th>Overfit gap</th></tr></thead>
-              <tbody id="runsBody"></tbody>
-            </table>
-          </div>
-          <div class="err" id="runsErr"></div>
-        </section>
-      </div>
+      <section class="card c5">
+        <div class="h"><span class="label">Agent timeline</span><span class="sub" id="tlSub"></span></div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+      <section class="card c7">
+        <div class="h"><span class="label">Caught by fraud pattern, per run</span><span class="sub">hidden exam · share of fraud wallets flagged</span></div>
+        <div id="heat" class="heat"></div>
+      </section>
 
-      <div class="c4 stack">
-        <section class="card">
-          <div class="h"><span class="label">Caught by fraud pattern</span><span class="sub" id="covSub"></span></div>
-          <div class="cov" id="cov"></div>
-          <div class="ttd" id="ttd"></div>
-        </section>
-        <section class="card">
-          <div class="h"><span class="label">Insights</span><span class="sub" id="insSub"></span></div>
-          <div class="hints" id="hints"></div>
-          <div class="weights" id="weights"></div>
-        </section>
-      </div>
-
-      <section class="card c4">
-        <div class="h"><span class="label">Targeted training data</span><span class="sub" id="genSub"></span></div>
-        <div id="genOut" class="result-empty">Generate data focused on the weakest patterns of the latest exam.</div>
+      <section class="card c8">
+        <div class="h"><span class="label">RedMule Score per run</span><span class="sub">hidden exam · fresh seed every run</span></div>
+        <div class="chartbox"><canvas id="chart"></canvas></div>
+        <div class="na" id="chartEmpty" hidden>No exam runs yet.</div>
+        <div class="h" style="margin-top:18px"><span class="label">Exam runs</span><span class="sub" id="runsCount"></span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Run</th><th>Time</th><th>By</th><th>Model</th><th>RedMule Score</th><th>Escape</th><th>False alarms</th><th>Overfit gap</th></tr></thead>
+            <tbody id="runsBody"></tbody>
+          </table>
+        </div>
+        <div class="err" id="runsErr"></div>
       </section>
       <section class="card c4">
-        <div class="h"><span class="label">Retrained model</span><span class="sub" id="trainSub"></span></div>
-        <div id="trainOut" class="result-empty">Retrain the selected model on the latest generated dataset.</div>
+        <div class="h"><span class="label">Insights, latest run</span><span class="sub" id="insSub"></span></div>
+        <div class="hints" id="hints"></div>
+        <div class="weights" id="weights"></div>
+        <div class="ttd" id="ttd"></div>
+        <div hidden><div id="cov"></div><span id="covSub"></span></div>
       </section>
-      <section class="card c4">
-        <div class="h"><span class="label">Schema mapping</span><span class="sub">your columns → RedMule fields</span></div>
+    </div>
+
+    <section class="card llmBox" id="analyseCard">
+      <div class="h"><span class="label">Agent analysis</span><span class="sub">reads this page and explains the loop</span></div>
+      <div class="center"><button class="analyse" id="btnAnalyse">✦ Analyse</button></div>
+      <div id="anOut"></div>
+    </section>
+
+    <details class="card fold">
+      <summary><span class="label">Manual controls</span><span class="sub">run the same steps by hand instead of through the agent</span></summary>
+      <div class="controls" style="margin-top:14px">
+        <div class="field"><span class="label">Model</span><select id="model"></select></div>
+        <button class="primary" id="btnExam"><span class="spin"></span>Run hidden exam</button>
+        <button id="btnGen"><span class="spin"></span>Generate targeted data</button>
+        <button class="green" id="btnTrain"><span class="spin"></span>Retrain</button>
+        <span class="spacer"></span><span class="na" id="actionNote"></span>
+      </div>
+      <div class="err" id="actionErr"></div>
+      <div class="notice" id="actionNotice"></div>
+      <div class="grid">
+        <div class="c6 sub-card"><div class="h"><span class="label">Targeted training data</span><span class="sub" id="genSub"></span></div>
+          <div id="genOut" class="result-empty">Generate data focused on the weakest patterns of the latest exam.</div></div>
+        <div class="c6 sub-card"><div class="h"><span class="label">Retrained model</span><span class="sub" id="trainSub"></span></div>
+          <div id="trainOut" class="result-empty">Retrain the selected model on the latest generated dataset.</div></div>
+      </div>
+    </details>
+
+    <details class="card fold">
+      <summary><span class="label">Settings · schema mapping</span><span class="sub">your columns → RedMule fields</span></summary>
+      <div style="margin-top:14px; max-width:620px">
         <div id="mapRows"></div>
         <div style="display:flex; gap:8px; margin-top:4px">
           <button class="small" id="mapAdd">+ Add column</button>
@@ -217,8 +231,8 @@
         </div>
         <div class="ok" id="mapOk"></div>
         <div class="err" id="mapErr"></div>
-      </section>
-    </div>
+      </div>
+    </details>
   </div>
 </main>
 
@@ -315,6 +329,7 @@
     const names = list.map((m) => m.model_name);
     sel.value = names.includes(prev) ? prev : names.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : (names[0] || '');
     syncButtons();
+    if (runs.length) loadLoopAndHeat();
   }
 
   const selectedModel = () => models.find((m) => m.model_name === $('#model').value) || null;
@@ -345,13 +360,14 @@
     const isFresh = (r) => r.id === freshRunId || (knownRunIds && !knownRunIds.has(r.id));
     $('#runsCount').textContent = runs.length ? `${runs.length} run${runs.length === 1 ? '' : 's'}` : '';
     $('#runsBody').innerHTML = runs.map((r) => `<tr class="${isFresh(r) ? 'fresh' : ''}">
-      <td>#${esc(r.id)}</td><td>${fmtTime(r.created_at)}</td><td class="model">${esc(r.model_name)}</td>
+      <td>#${esc(r.id)}</td><td>${fmtTime(r.created_at)}</td><td>${byTag(r.id)}</td><td class="model">${esc(r.model_name)}</td>
       <td><span class="score ${scoreCls(r.redmule_score)}">${fix(r.redmule_score)}</span></td>
       <td>${pct(r.escape_rate)}</td><td>${pct(r.false_alarm_rate)}</td><td>${fix(r.overfit_gap)}</td></tr>`).join('')
-      || '<tr><td colspan="7" class="na">No exam runs yet.</td></tr>';
+      || '<tr><td colspan="8" class="na">No exam runs yet.</td></tr>';
     freshRunId = null;
     knownRunIds = new Set(runs.map((r) => r.id));
     drawChart();
+    loadLoopAndHeat();
     return true;
   }
 
@@ -592,6 +608,99 @@
     finally { btn.classList.remove('busy'); btn.disabled = false; }
   });
 
+  // ---------------- agent activity (B), loop result (C), heatmap (D), status (A) ----------------
+  let acts = [], actSig = '', runSource = {};
+  const TOOLNAME = { run_exam: 'Hidden exam', generate_training_data: 'Targeted data', train_model: 'Retrain' };
+  const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? Math.max(1, Math.round(s)) + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; };
+  const byTag = (id) => runSource[id] === 'mcp' ? '<span class="by mcp">agent</span>' : runSource[id] === 'ui' ? '<span class="by ui">manual</span>' : '<span class="by">—</span>';
+  function actLine(a) {
+    const q = a.request || {}, r = a.result || {};
+    if (a.status >= 400) return `<span class="bad">failed (${a.status})${r.detail ? ': ' + esc(String(r.detail).slice(0, 80)) : ''}</span>`;
+    if (a.tool === 'run_exam') return `${esc(r.model_name || q.model_name || '')} → score <b>${fix(r.redmule_score)}</b>${num(r.run_id) ? ` · run #${r.run_id}` : ''}`;
+    if (a.tool === 'generate_training_data') return `dataset #${esc(r.dataset_id ?? '—')} · ${num(r.wallets) ? r.wallets.toLocaleString('en-US') + ' wallets' : ''}${q.focus_from_exam != null ? ` · focused on run #${esc(q.focus_from_exam)}` : ''}`;
+    if (a.tool === 'train_model') return `<b>${esc(r.model_name || q.model_name || '')}</b>${q.base_model ? ` from ${esc(q.base_model)}` : ''} · practice ${fix(r.practice_score)}`;
+    return '';
+  }
+  async function loadActivity() {
+    const list = await API.get('/api/activity?limit=60');
+    if (!Array.isArray(list)) return false;
+    const sig = JSON.stringify(list.map((a) => a.id));
+    runSource = {}; list.forEach((a) => { if (a.tool === 'run_exam' && a.result && a.result.run_id != null) runSource[a.result.run_id] = a.source; });
+    const lastMcp = list.find((a) => a.source === 'mcp');
+    const pill = $('#agentPill');
+    pill.className = 'agentpill' + (lastMcp ? ' on' : '');
+    pill.querySelector('span').textContent = lastMcp ? `Agent connected · last tool call ${ago(lastMcp.created_at)}` : 'No agent activity yet';
+    if (sig === actSig) return false;
+    const fresh = actSig && list.length && !JSON.parse(actSig).includes(list[0].id);
+    actSig = sig; acts = list;
+    if (fresh) { pill.classList.add('flash'); setTimeout(() => pill.classList.remove('flash'), 2500); }
+    $('#tlSub').textContent = list.length ? `${list.filter((a) => a.source === 'mcp').length} by the agent · ${list.filter((a) => a.source !== 'mcp').length} manual` : '';
+    $('#timeline').innerHTML = list.length ? list.map((a) => `<div class="tl ${a.source === 'mcp' ? 'mcp' : 'ui'} ${a.status >= 400 ? 'fail' : ''}">
+        <i></i><div><div class="tl-h"><b>${esc(TOOLNAME[a.tool] || a.tool)}</b><span class="mono">${esc(a.tool)}</span><span class="by ${a.source === 'mcp' ? 'mcp' : 'ui'}">${a.source === 'mcp' ? 'agent' : 'manual'}</span></div>
+        <div class="tl-b">${actLine(a)}</div><div class="tl-t">${fmtTime(a.created_at)} · ${num(a.duration_ms) ? (a.duration_ms / 1000).toFixed(1) + ' s' : ''}</div></div></div>`).join('')
+      : `<div class="empty"><p>No tool calls yet. In Claude Code, with the RedMule MCP connected, try:</p>
+         <code id="tryPrompt">Run the RedMule hidden exam on starter-fanout-only, find the weakest fraud pattern, generate training data focused on it, retrain as starter-v2 and run the exam again.</code>
+         <button class="small" id="copyPrompt">Copy</button></div>`;
+    $('#copyPrompt')?.addEventListener('click', (e) => { navigator.clipboard?.writeText($('#tryPrompt').textContent); e.currentTarget.textContent = 'Copied'; });
+    return true;
+  }
+
+  const reports = {};
+  async function report(id) { if (!(id in reports)) reports[id] = await API.run(id); return reports[id]; }
+  async function loadLoopAndHeat() {
+    const asc = [...runs].sort((a, b) => a.id - b.id);
+    const reps = await Promise.all(asc.map((r) => report(r.id)));
+    // D: heatmap, pattern × run
+    const pats = [...new Set(reps.flatMap((r) => (r && Array.isArray(r.coverage) ? r.coverage.map((c) => c.pattern) : [])))];
+    if (!asc.length || !pats.length) { $('#heat').innerHTML = '<div class="na">No exam runs yet.</div>'; }
+    else {
+      const cell = (v) => { if (!num(v)) return '<td class="hc none">—</td>'; const h = Math.round(v * 120); return `<td class="hc" style="background:hsla(${h},70%,45%,${0.22 + v * 0.45})">${(v * 100).toFixed(0)}%</td>`; };
+      $('#heat').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Pattern</th>${asc.map((r) => `<th class="c" title="${esc(r.model_name)}">#${r.id}<small>${runSource[r.id] === 'mcp' ? 'agent' : ''}</small></th>`).join('')}</tr></thead><tbody>`
+        + pats.map((p) => `<tr><td class="model">${esc(prettyPattern(p))}</td>${reps.map((r) => { const c = r && Array.isArray(r.coverage) ? r.coverage.find((x) => x.pattern === p) : null; return cell(c ? (num(c.caught) ? c.caught : (num(c.caught_pct) ? c.caught_pct / 100 : null)) : null); }).join('')}</tr>`).join('')
+        + `</tbody></table></div><div class="heat-legend"><span>0%</span><i></i><span>100% caught</span></div>`;
+    }
+    // C: pair each retrained model's latest run with the latest earlier run of its base model
+    const byName = Object.fromEntries(models.map((m) => [m.model_name, m]));
+    const pairs = [];
+    for (let i = asc.length - 1; i >= 0; i--) {
+      const r = asc[i], m = byName[r.model_name];
+      if (!m || !m.base_model || pairs.some((p) => p.after.model_name === r.model_name)) continue;
+      const before = [...asc.slice(0, i)].reverse().find((x) => x.model_name === m.base_model);
+      if (before) pairs.push({ before, after: r, rb: reps[asc.indexOf(before)], ra: reps[i] });
+    }
+    if (!pairs.length) return;
+    const p = pairs[0], d = p.after.redmule_score - p.before.redmule_score;
+    const cov = (rep) => Object.fromEntries((rep && rep.coverage || []).map((c) => [c.pattern, num(c.caught) ? c.caught : c.caught_pct / 100]));
+    const cb = cov(p.rb), ca = cov(p.ra);
+    const moves = Object.keys(ca).map((k) => ({ k, b: cb[k], a: ca[k] })).filter((x) => num(x.a) && num(x.b));
+    const weakest = moves.length ? moves.reduce((x, y) => (y.a < x.a ? y : x)) : null;
+    $('#loopOut').className = '';
+    $('#loopOut').innerHTML = `<div class="loop">
+      <div class="lbig"><span class="lab">RedMule Score</span><div><span class="b">${fix(p.before.redmule_score)}</span><span class="arr">→</span><span class="a ${scoreCls(p.after.redmule_score)}">${fix(p.after.redmule_score)}</span><span class="delta ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fix(d)}</span></div>
+        <small>${esc(p.before.model_name)} (run #${p.before.id}) → ${esc(p.after.model_name)} (run #${p.after.id})</small></div>
+      <div class="lpats">${moves.map((x) => `<div class="lp ${weakest && x.k === weakest.k ? 'weak' : ''}"><span>${esc(prettyPattern(x.k))}${weakest && x.k === weakest.k ? ' · weakest now' : ''}</span><b>${(x.b * 100).toFixed(0)}% → ${(x.a * 100).toFixed(0)}%</b></div>`).join('')}</div>
+    </div>${pairs.length > 1 ? `<div class="na" style="margin-top:10px">${pairs.length} loops found; showing the latest.</div>` : ''}`;
+  }
+
+  // E: agent analysis of this page
+  $('#btnAnalyse').addEventListener('click', async (e) => {
+    const btn = e.currentTarget, out = $('#anOut');
+    const clone = $('#app').cloneNode(true); clone.querySelectorAll('details, #analyseCard, canvas, script').forEach((x) => x.remove());
+    btn.disabled = true; btn.textContent = 'Analysing…'; out.innerHTML = '';
+    try {
+      const key = (() => { try { return localStorage.getItem('redmule_key') || 'ws_demo_keane_payments'; } catch { return 'ws_demo_keane_payments'; } })();
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+      const res = await fetch((window.REDMULE_API_BASE || '') + '/api/autofeat/analyse', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
+        body: JSON.stringify({ title: 'MCP run analysis: agent loop results', content: (clone.innerText || clone.textContent).replace(/\n{3,}/g, '\n\n').slice(0, 19000) }) }).finally(() => clearTimeout(t));
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((j && j.detail) || ('HTTP ' + res.status));
+      out.innerHTML = `<div class="an"><div class="anc sum"><span class="label">Summary</span><p>${esc(j.summary)}</p></div>
+        <div class="anc fd"><span class="label">Findings</span><div class="pts">${(j.points || []).map((x, i) => `<div class="pt"><b>${i + 1}</b>${esc(x)}</div>`).join('')}</div></div>
+        <div class="anc nx"><span class="label">Next step</span><p>${esc(j.next_step)}</p></div></div>`;
+    } catch (err) { out.innerHTML = `<div class="err">Analysis unavailable: ${esc(err.message || err)}</div>`; }
+    btn.disabled = false; btn.textContent = '✦ Analyse again';
+  });
+
   // ---------------- boot ----------------
   async function boot() {
     $('#offBase').textContent = API ? API.base : location.origin;
@@ -601,9 +710,12 @@
       $('#offline').hidden = false; $('#app').hidden = true; return;
     }
     $('#offline').hidden = true; $('#app').hidden = false;
+    await loadActivity();
     await Promise.all([loadModels(), loadRuns(), loadCoverageInsights(), loadMapping()]);
     setInterval(async () => {
       if (anyBusy() || !(await refreshHealth())) return;
+      const newAct = await loadActivity();
+      if (newAct) { runsSig = ''; }
       if (await loadRuns()) loadCoverageInsights();
       loadModels();
     }, 3000);
@@ -659,5 +771,122 @@
 </style>
 <style>html.embed header { display:none !important; } html.embed body { min-height:0; }</style>
 <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+<style>
+  /* ===== Workbench-style redesign ===== */
+  body { font-size:14px; }
+  .topbar { display:flex; align-items:flex-end; gap:16px; margin:6px 0 18px; }
+  .topbar h1 { font-size:26px; font-weight:600; letter-spacing:-.02em; color:#F4F7FB; }
+  .topbar .lead { color:#A9B1C3; font-size:14px; margin-top:4px; }
+  .label { font:600 11.5px Inter,sans-serif !important; letter-spacing:.1em; color:#C9D0DE; }
+  .h .sub { color:#8B93A7; font-size:12.5px; }
+  .card { padding:20px 22px; border:1px solid rgba(255,255,255,.1); }
+  .grid { gap:18px; margin-top:18px; }
+  .c5 { grid-column:span 5; } .c7 { grid-column:span 7; }
+  @media (max-width:1100px) { .c5,.c7,.c8,.c4,.c6 { grid-column:span 12; } }
+  td { color:#DCE2EC; }
+  /* A: agent status */
+  .agentpill { display:inline-flex; align-items:center; gap:9px; padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.14);
+    font-size:12.5px; color:#A9B1C3; background:rgba(255,255,255,.04); transition:box-shadow .4s, border-color .4s; }
+  .agentpill i { width:8px; height:8px; border-radius:50%; background:#5B6478; }
+  .agentpill.on { color:#A7F3D0; border-color:rgba(52,211,153,.4); } .agentpill.on i { background:#34D399; box-shadow:0 0 10px #34D399; }
+  .agentpill.flash { box-shadow:0 0 24px rgba(52,211,153,.55); border-color:#34D399; }
+  /* C: loop result */
+  .hero { margin-top:0; border-color:rgba(34,211,238,.3); }
+  .loop { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:22px; align-items:center; }
+  @media (max-width:900px) { .loop { grid-template-columns:1fr; } }
+  .lbig .lab { font-size:12px; color:#8B93A7; } .lbig > div { display:flex; align-items:baseline; gap:12px; margin:4px 0; }
+  .lbig .b { font-size:30px; color:#8B93A7; font-weight:600; } .lbig .arr { color:#5B6478; font-size:22px; }
+  .lbig .a { font-size:44px; font-weight:700; letter-spacing:-.02em; padding:0 6px; border-radius:10px; background:none !important; }
+  .lbig .delta { font-size:15px; font-weight:600; padding:3px 10px; border-radius:999px; }
+  .lbig .delta.up { color:#34D399; background:rgba(52,211,153,.12); } .lbig .delta.dn { color:#FB7185; background:rgba(251,113,133,.12); }
+  .lbig small { color:#8B93A7; font-size:12px; }
+  .lpats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .lp { padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); display:flex; flex-direction:column; gap:4px; }
+  .lp span { font-size:12.5px; color:#A9B1C3; } .lp b { font-size:18px; color:#F4F7FB; font-weight:600; }
+  .lp.weak { border-color:rgba(251,113,133,.45); background:rgba(251,113,133,.06); } .lp.weak span { color:#FDA4AF; }
+  /* B: timeline */
+  .timeline { display:flex; flex-direction:column; max-height:380px; overflow:auto; padding-right:4px; }
+  .tl { display:grid; grid-template-columns:14px 1fr; gap:12px; padding:10px 0; position:relative; }
+  .tl + .tl { border-top:1px solid rgba(255,255,255,.05); }
+  .tl > i { width:10px; height:10px; border-radius:50%; margin-top:5px; background:#22D3EE; box-shadow:0 0 8px rgba(34,211,238,.7); }
+  .tl.ui > i { background:#8B93A7; box-shadow:none; } .tl.fail > i { background:#FB7185; box-shadow:0 0 8px rgba(251,113,133,.7); }
+  .tl-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .tl-h b { color:#F4F7FB; font-size:13.5px; }
+  .tl-h .mono { color:#5B6478; font-size:11.5px; }
+  .tl-b { color:#C9D0DE; font-size:13px; margin-top:2px; } .tl-b b { color:#F4F7FB; } .tl-b .bad { color:#FB7185; }
+  .tl-t { color:#6B7488; font-size:11.5px; margin-top:2px; }
+  .by { font-size:10.5px; font-weight:600; letter-spacing:.04em; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); color:#8B93A7; }
+  .by.mcp { color:#67E8F9; border-color:rgba(34,211,238,.45); background:rgba(34,211,238,.08); }
+  .by.ui { color:#C9D0DE; }
+  .empty p { color:#A9B1C3; font-size:13px; } .empty code { display:block; margin:10px 0; padding:12px 14px; border-radius:12px; background:rgba(34,211,238,.06);
+    border:1px solid rgba(34,211,238,.3); color:#A5F3FC; font-size:12.5px; line-height:1.55; white-space:normal; }
+  /* D: heatmap */
+  .heat table { font-size:12.5px; } .heat th.c { text-align:center; } .heat th small { display:block; color:#67E8F9; font-size:9.5px; letter-spacing:.04em; }
+  .hc { text-align:center; color:#F4F7FB; font-weight:600; border:2px solid rgba(7,11,20,.9); border-radius:8px; min-width:52px; }
+  .hc.none { color:#5B6478; background:rgba(255,255,255,.03); font-weight:400; }
+  .heat-legend { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:11.5px; color:#8B93A7; }
+  .heat-legend i { flex:0 0 160px; height:8px; border-radius:99px; background:linear-gradient(90deg,hsla(0,70%,45%,.6),hsla(60,70%,45%,.7),hsla(120,70%,45%,.75)); }
+  /* E: analysis */
+  .llmBox { margin-top:18px; } .center { display:flex; justify-content:center; }
+  button.analyse { padding:10px 30px; border-radius:999px; border:1px solid rgba(34,211,238,.55); background:linear-gradient(180deg,rgba(34,211,238,.18),rgba(34,211,238,.06));
+    color:#A5F3FC; box-shadow:0 0 18px rgba(34,211,238,.18); }
+  button.analyse:hover:not(:disabled) { box-shadow:0 0 26px rgba(34,211,238,.38); border-color:rgba(34,211,238,.8); }
+  .an { display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(0,3fr) minmax(200px,1fr); gap:14px; margin-top:16px; }
+  @media (max-width:1000px) { .an { grid-template-columns:1fr; } }
+  .anc { padding:14px 16px; border-radius:14px; background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015)); border:1px solid rgba(255,255,255,.1); }
+  .anc p { margin-top:6px; line-height:1.6; } .anc.sum { border-color:rgba(34,211,238,.35); } .anc.fd { border-color:rgba(255,255,255,.7); }
+  .anc.nx { border-color:rgba(251,191,36,.4); } .anc.nx p { color:#FDE68A; }
+  .pts { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:8px; }
+  .pt { padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); color:#C9D0DE; font-size:13px; line-height:1.55; }
+  .pt b { display:block; color:#67E8F9; font-size:11px; }
+  /* F: folded sections */
+  .fold { margin-top:18px; padding:16px 22px; } .fold summary { cursor:pointer; display:flex; align-items:center; gap:14px; list-style:none; }
+  .fold summary::-webkit-details-marker { display:none; } .fold summary::before { content:'▸'; color:#8B93A7; transition:transform .2s; }
+  .fold[open] summary::before { transform:rotate(90deg); }
+  .sub-card { padding:16px; border-radius:14px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07); }
+</style>
+<style>
+  #orbLogo { width:44px !important; height:44px !important; filter:brightness(1.75) saturate(1.25); }
+  .home b { font-size:18px; color:#FFFFFF; }
+</style>
+<style>
+  /* ===== glass layer ===== */
+  /* coloured light behind the cards, so the blur has something to refract */
+  body::after { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(520px 380px at 18% 22%, rgba(34,211,238,.20), transparent 70%),
+      radial-gradient(560px 420px at 82% 30%, rgba(129,140,248,.20), transparent 70%),
+      radial-gradient(520px 420px at 60% 85%, rgba(52,211,153,.13), transparent 70%),
+      radial-gradient(420px 320px at 8% 90%, rgba(244,114,182,.10), transparent 70%); filter:blur(10px); }
+  .card { position:relative; overflow:hidden; border-radius:22px !important;
+    background:linear-gradient(155deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.035) 38%, rgba(255,255,255,.02) 100%) !important;
+    border:1px solid rgba(255,255,255,.14) !important; border-top-color:rgba(255,255,255,.28) !important; border-left-color:rgba(255,255,255,.2) !important;
+    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04), 0 18px 40px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.2) !important; }
+  .card::before { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+    background:linear-gradient(120deg, rgba(255,255,255,.10), transparent 30%, transparent 70%, rgba(255,255,255,.04)); }
+  .card > * { position:relative; }
+  .hero { border-color:rgba(34,211,238,.35) !important; border-top-color:rgba(165,243,252,.55) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 0 40px rgba(34,211,238,.12), 0 18px 40px rgba(0,0,0,.35) !important; }
+  /* inner glass pieces */
+  .lp, .pt, .sub-card, .anc, .hint, .empty code { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    background:linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02)) !important;
+    border:1px solid rgba(255,255,255,.12); border-top-color:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.1); }
+  .lp.weak { background:linear-gradient(160deg, rgba(251,113,133,.16), rgba(251,113,133,.04)) !important; border-color:rgba(251,113,133,.5); }
+  .anc.sum { border-color:rgba(34,211,238,.45); } .anc.fd { border-color:rgba(255,255,255,.7); } .anc.nx { border-color:rgba(251,191,36,.5); }
+  .tl { padding:10px 12px; margin:4px 0; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
+  .tl + .tl { border-top:1px solid transparent; }
+  .tl:hover { background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border-color:rgba(255,255,255,.12); }
+  .agentpill { backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+    border-top-color:rgba(255,255,255,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.15); }
+  .hc { border:3px solid transparent !important; background-clip:padding-box !important; border-radius:12px !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), inset 0 -6px 12px rgba(0,0,0,.12); text-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .chartbox { padding:10px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.08); }
+  .chartbox { height:220px; }
+  tbody tr { transition:background .15s; } tbody tr:hover td { background:rgba(255,255,255,.04); }
+  th { color:#9AA3B5 !important; }
+  .fold summary { padding:2px 0; }
+  button:not(.analyse):not(.primary) { backdrop-filter:blur(10px); background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border-top-color:rgba(255,255,255,.25); }
+  button.analyse { backdrop-filter:blur(10px); box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 22px rgba(34,211,238,.25); }
+</style>
 </body>
 </html>

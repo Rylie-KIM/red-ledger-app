@@ -76,6 +76,16 @@ CREATE TABLE IF NOT EXISTS runs (
     report TEXT NOT NULL,
     model_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    source TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    status INTEGER NOT NULL,
+    duration_ms INTEGER,
+    request TEXT,
+    result TEXT
+);
 CREATE TABLE IF NOT EXISTS schema_maps (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL,

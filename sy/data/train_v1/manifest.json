@@ -1,0 +1,10 @@
+{
+  "name": "train_v1",
+  "seed": 101,
+  "scenarios": 223,
+  "transactions": 24883,
+  "wallets": 9527,
+  "fraud_wallets": 2411,
+  "private_mode": false,
+  "executed": "litesvm"
+}

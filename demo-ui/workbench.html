@@ -190,19 +190,19 @@ pre{background:rgba(0,0,0,.25)}
 <section class="s5" id="analytics">
   <h2>Drain analytics (case T01)</h2>
   <table>
-    <tr><td class="dim">Receiving wallets</td><td class="n">78</td></tr>
-    <tr><td class="dim">Value drained (test token)</td><td class="n">2,282.86</td></tr>
-    <tr><td class="dim">Time to disperse</td><td class="n">38.4 s</td></tr>
-    <tr><td class="dim">Median time to cash-out</td><td class="n bad">7.1 s</td></tr>
-    <tr><td class="dim">Cashed out within 30 s</td><td class="n bad">64 of 78</td></tr>
-    <tr><td class="dim">Swap / off-ramp / bridge</td><td class="n">25 / 31 / 22</td></tr>
+    <tr><td class="dim">Receiving wallets <button class="qm" type="button" aria-label="What is Receiving wallets?" data-help="How many fresh wallets the victim&#39;s funds were split into. Splitting into many small transfers makes each one look harmless.">?</button></td><td class="n">78</td></tr>
+    <tr><td class="dim">Value drained (test token) <button class="qm" type="button" aria-label="What is Value drained (test token)?" data-help="How much was taken from the victim in total, counted in the throwaway test token (not real money).">?</button></td><td class="n">2,282.86</td></tr>
+    <tr><td class="dim">Time to disperse <button class="qm" type="button" aria-label="What is Time to disperse?" data-help="Time from the first to the last transfer out of the victim. All 78 transfers happened within this window.">?</button></td><td class="n">38.4 s</td></tr>
+    <tr><td class="dim">Median time to cash-out <button class="qm" type="button" aria-label="What is Median time to cash-out?" data-help="For a typical receiving wallet, how long it held the money before sending it on to a swap, off-ramp or bridge. This is roughly how long a detector has to act.">?</button></td><td class="n bad">7.1 s</td></tr>
+    <tr><td class="dim">Cashed out within 30 s <button class="qm" type="button" aria-label="What is Cashed out within 30 s?" data-help="How many receiving wallets moved the money on within 30 seconds of receiving it. A detector that waits longer than this is too late for them.">?</button></td><td class="n bad">64 of 78</td></tr>
+    <tr><td class="dim">Swap / off-ramp / bridge <button class="qm" type="button" aria-label="What is Swap / off-ramp / bridge?" data-help="Where the money went next: swap (traded for another coin), off-ramp (turned into bank money) or bridge (moved to another blockchain).">?</button></td><td class="n">25 / 31 / 22</td></tr>
   </table>
-  <p class="k" style="margin-top:16px">Share of value gone over 38 s</p>
+  <p class="k" style="margin-top:16px">Share of value gone over 38 s <button class="qm" type="button" aria-label="What is this chart?" data-help="Each bar is one moment in the 38 seconds after the drain started. The bar height is the share of the stolen value that had already been cashed out by then. The taller the bars early on, the less time a detector has.">?</button></p>
   <div class="dots" style="gap:4px;margin-top:0"><div class="col"><div><u style="height:8.5px;width:17px"></u></div></div><div class="col"><div><u style="height:17.0px;width:17px"></u></div></div><div class="col"><div><u style="height:25.5px;width:17px"></u></div></div><div class="col"><div><u style="height:34.0px;width:17px"></u></div></div><div class="col"><div><u style="height:34.0px;width:17px"></u></div></div><div class="col"><div><u style="height:51.0px;width:17px"></u></div></div><div class="col"><div><u style="height:51.0px;width:17px"></u></div></div><div class="col"><div><u style="height:68.0px;width:17px"></u></div></div><div class="col"><div><u style="height:76.5px;width:17px"></u></div></div><div class="col"><div><u style="height:93.5px;width:17px"></u></div></div><div class="col"><div><u style="height:102.0px;width:17px"></u></div></div><div class="col"><div><u style="height:110.5px;width:17px"></u></div></div></div>
 </section>
 
 <section>
-  <h2>Missed wallets (practice only)</h2>
+  <h2>Missed wallets (practice only) <button class="qm" type="button" aria-label="What does practice only mean?" data-help="Per-wallet misses can only be shown on practice data. The hidden exam returns totals only, never which wallets were missed, so the model cannot learn the exam answers.">?</button></h2>
   <div class="scroll"><table>
     <tr><th>Wallet</th><th class="n">Score</th><th>Likely reason</th></tr>
     <tr><td class="mono">9axo…os4s</td><td class="n">0.41</td><td class="dim">Has prior history</td></tr>
@@ -224,6 +224,40 @@ pre{background:rgba(0,0,0,.25)}
     <tr><td>1.99</td><td>4X3m…o4t4</td><td>CSjH…Rem7</td><td>6Qab…iraG</td><td class="n">12.946897</td></tr>
   </table></div>
   <p class="mono dim">SPL transferChecked, 6 decimals, as USDC, throwaway mint, associated token accounts, executed in LiteSVM, not devnet</p>
+</section>
+
+<section id="trainIter" style="grid-column:span 12">
+  <h2>Training data by iteration <button class="qm" type="button" aria-label="What is this table?" data-help="Each Auto mode iteration is a real XGBoost model, trained once on the train set shown and scored on case T01 (704 wallets, 251 fraud, post-drain dispersal). The test case never changes, so differences come only from the training data and the features.">?</button></h2>
+  <div class="scroll"><table>
+    <tr><th>Iteration</th><th>Train set</th><th class="n">Wallets</th><th class="n">Fraud wallets</th><th class="n">Post-drain fraud wallets</th><th>Features the model reads</th><th class="n">Recall</th><th class="n">Precision</th><th class="n">Missed</th></tr>
+    <tr><td>Baseline</td><td class="dim">none (fixed rule)</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td class="dim">Rule: pass_through_ratio ≥ 0.9 and median_hop_gap_s &lt; 60</td><td class="n">79.3%</td><td class="n">93.0%</td><td class="n">52</td></tr>
+    <tr><td>Iteration 1</td><td class="mono">train_v1</td><td class="n">9,527</td><td class="n">2,411 (25%)</td><td class="n">244</td><td>4: in_degree, out_degree, tx_in_count, tx_out_count</td><td class="n">87.3%</td><td class="n">79.9%</td><td class="n">32</td></tr>
+    <tr><td>Iteration 2</td><td class="mono">train_v1</td><td class="n">9,527</td><td class="n">2,411 (25%)</td><td class="n">244</td><td>7: + shared_funder_count, age_seconds, kyc_status</td><td class="n">84.1%</td><td class="n">90.6%</td><td class="n">40</td></tr>
+    <tr><td>Iteration 3</td><td class="mono">train_v1</td><td class="n">9,527</td><td class="n">2,411 (25%)</td><td class="n">244</td><td>10: + median_hop_gap_s, pass_through_ratio, share_from_no_kyc</td><td class="n">94.8%</td><td class="n">99.6%</td><td class="n">13</td></tr>
+    <tr><td>Iteration 4</td><td class="mono">train_v2</td><td class="n">14,879</td><td class="n">5,388 (36%)</td><td class="n">3,221</td><td>10: same as Iteration 3</td><td class="n">97.2%</td><td class="n">98.8%</td><td class="n">7</td></tr>
+  </table></div>
+  <p class="dim" id="trainIterNote">This table shows the pre-trained replay (fixed feature choices). Press Auto mode to let the agent choose the features; its iterations replace these rows.</p>
+  <div id="trainIterLLM"></div>
+  <h3 style="margin-top:18px">What changed in the training set</h3>
+  <div class="scroll"><table>
+    <tr><th>Pattern</th><th>Fraud?</th><th class="n">train_v1 wallets</th><th class="n">train_v2 wallets</th><th class="n">Change</th></tr>
+    <tr><td>post_drain_dispersal</td><td>fraud</td><td class="n">247</td><td class="n">3,284</td><td class="n up">+3,037</td></tr>
+    <tr><td>fan_out_fan_in</td><td>fraud</td><td class="n">2,167</td><td class="n">2,167</td><td class="n">0</td></tr>
+    <tr><td>payroll</td><td>honest</td><td class="n">2,709</td><td class="n">3,481</td><td class="n">+772</td></tr>
+    <tr><td>airdrop</td><td>honest</td><td class="n">2,133</td><td class="n">3,033</td><td class="n">+900</td></tr>
+    <tr><td>exchange_sweep</td><td>honest</td><td class="n">1,458</td><td class="n">1,881</td><td class="n">+423</td></tr>
+    <tr><td>honest_cashout</td><td>honest</td><td class="n">600</td><td class="n">800</td><td class="n">+200</td></tr>
+    <tr><td>p2p, wallet_migration, service</td><td>honest</td><td class="n">213</td><td class="n">233</td><td class="n">+20</td></tr>
+  </table></div>
+  <h3 style="margin-top:18px">Analysis</h3>
+  <ul class="dim" style="line-height:1.7">
+    <li><b>Iterations 1 to 3 change the features, not the data.</b> All three train on the same train_v1 set, so the gains (missed 32 → 40 → 13) come from what the model is allowed to read.</li>
+    <li><b>Connection counts alone trade precision for recall.</b> Iteration 1 catches more fraud than the fixed rule (missed 52 → 32), but flags many more honest wallets (precision 93.0% → 79.9%): a busy honest wallet looks like a mule when only counts are known.</li>
+    <li><b>Wallet history and KYC fix the false alarms, but miss more fraud.</b> Iteration 2 lifts precision to 90.6% but misses 40, because some mules are old or verified wallets.</li>
+    <li><b>Timing is the key signal.</b> Iteration 3 adds how fast money passes through a wallet. Missed drops from 40 to 13 and precision reaches 99.6%: mules forward money within seconds, honest users do not.</li>
+    <li><b>More examples of the tested pattern close the last gap.</b> train_v1 has only 244 post-drain fraud wallets, the very pattern case T01 tests. train_v2 has 3,221. With the same 10 features, missed falls from 13 to 7, while precision stays near 99%.</li>
+    <li><b>Read with care.</b> The data is synthetic, and features use each wallet's full history, so these scores are higher than a live detector would get.</li>
+  </ul>
 </section>
 
 <section id="data">
@@ -272,6 +306,7 @@ body{background:#030508}section{background:#0b1015e6;box-shadow:inset 0 0 40px #
 #prog{flex:1;min-width:140px;height:4px;background:var(--off);border-radius:2px}#prog b{display:block;height:100%;width:0;background:var(--teal)}
 .node{cursor:pointer}.node:hover{stroke:#fff;stroke-width:2}
 </style>
+<script src="apibase.js?v=1"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
@@ -524,11 +559,12 @@ auto.onclick=async()=>{
  stage(-1);running=false;auto.textContent='⟳ Auto mode'};
 </script>
 <style>
-#flow{grid-column:span 12!important}#analytics{grid-column:span 12!important}
+#flow{grid-column:span 12!important}#analytics{grid-column:span 6!important}
 #flow>svg{display:none}
 #net{position:relative;height:600px;margin:12px 0 4px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#0c1730,#060a13 70%);border:1px solid rgba(255,255,255,.07)}
 #net canvas{display:block}
 #net .lbl{position:absolute;transform:translate(-50%,0);text-align:center;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#E6EAF2;pointer-events:none;white-space:nowrap}
+#net .lbl .qm{pointer-events:auto;letter-spacing:0}
 #net .lbl small{display:block;letter-spacing:.02em;color:#94A3B8}
 #net .cam{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;background:rgba(14,20,36,.7);padding:8px;border-radius:14px;border:1px solid rgba(255,255,255,.07)}
 </style>
@@ -541,7 +577,7 @@ const W=()=>box.clientWidth, H=480;
 const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,W()/H,.1,200);
 const gl=new THREE.WebGLRenderer({antialias:true,alpha:true}); gl.setPixelRatio(Math.min(devicePixelRatio,2)); gl.setSize(W(),H); box.append(gl.domElement);
 const ctl=new OrbitControls(cam,gl.domElement); ctl.enableZoom=false; ctl.enablePan=false; ctl.enableDamping=true;
-const VIEWS={Overview:[-3,4,25],Side:[0,0,25],Top:[0,25,.1]}; const view=n=>{cam.position.set(...VIEWS[n]);ctl.target.set(0,0,0)}; view('Overview');
+const VIEWS={Overview:[-2.2,3,19],Side:[0,0,19],Top:[0,19,.1]}; const view=n=>{cam.position.set(...VIEWS[n]);ctl.target.set(0,0,0)}; view('Overview');
 const grid=new THREE.GridHelper(60,50,0x1b2a4a,0x111a30); grid.position.y=-6.5; scene.add(grid);
 const mat=(c,o=1,wire=false)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,wireframe:wire,depthWrite:o>=1});
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -562,12 +598,19 @@ R.forEach((r,i)=>{const a=i*2.39996, rad=5.4*Math.sqrt((i+.5)/R.length), P=new T
   line.userData={i,hop,base};scene.add(line);hits.push(line);
   const dot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:miss?0xffc2cc:0xbdf6ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));dot.scale.setScalar(.34);scene.add(dot);
   flows.push({curve,line,dot,i,hop,phase:(i*.137+hop*.5)%1})})});
-const labels=[[V,'VICTIM','78 receivers'],[new THREE.Vector3(0,6.2,0),'78 RECEIVING WALLETS',''],[CASH.swap,'SWAP',''],[CASH.offramp,'OFF-RAMP',''],[CASH.bridge,'BRIDGE','']].map(([p,t,sub])=>{const d=document.createElement('div');d.className='lbl';d.innerHTML=`${t}<small>${sub}</small>`;box.append(d);return{p,d}});
+const DEST={swap:'SWAP: a decentralised exchange where the stolen token is traded for another coin, which makes it harder to trace.',
+ offramp:'OFF-RAMP: an exchange or payment service that turns crypto into ordinary bank money. After this step the money has usually left the blockchain.',
+ bridge:'BRIDGE: a service that moves the funds to a different blockchain, where this detector can no longer follow them.'};
+const KYCX={none:'no identity check on record',basic:'a light identity check',verified:'a full identity check'};
+const LBLX={VICTIM:'VICTIM: the wallet the funds were stolen from.','78 RECEIVING WALLETS':'RECEIVING WALLETS: fresh wallets (often called mules) that each take a slice of the stolen funds, so that no single transfer looks large.',SWAP:DEST.swap,'OFF-RAMP':DEST.offramp,BRIDGE:DEST.bridge};
+const labels=[[V,'VICTIM','78 receivers'],[new THREE.Vector3(0,6.2,0),'78 RECEIVING WALLETS',''],[CASH.swap,'SWAP',''],[CASH.offramp,'OFF-RAMP',''],[CASH.bridge,'BRIDGE','']].map(([p,t,sub])=>{const d=document.createElement('div');d.className='lbl';d.innerHTML=`${t} <button class="qm" type="button" aria-label="What is ${t}?" data-help="${LBLX[t]}">?</button><small>${sub}</small>`;box.append(d);return{p,d}});
 const bar=document.createElement('div');bar.className='cam';Object.keys(VIEWS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>view(n);bar.append(b)});box.append(bar);
 let replayAt=null; play.onclick=()=>replayAt=performance.now();
 const ray=new THREE.Raycaster(), m=new THREE.Vector2(); ray.params.Line.threshold=.12; let hot=null;
 const pick=e=>{const b=gl.domElement.getBoundingClientRect();m.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(m,cam);const h=ray.intersectObjects(hits,false);return(h.find(x=>x.object.userData.node!==undefined)||h[0])?.object};
-const nodeText=n=>{if(n==='v')return 'CSjH…Rem7\nvictim, 78 receivers, verified KYC';const r=R[n];return `${r[0]}${r[6]?'  MISSED':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}`};
+const nodeText=n=>{if(n==='v')return 'CSjH…Rem7\nvictim, 78 receivers, verified KYC\n\nWhat this means: the victim wallet (an identity-checked account) was emptied into 78 receiving wallets within seconds.';const r=R[n];
+ return `${r[0]}${r[6]?'  MISSED':''}\nreceived ${r[2]} at +${r[1]} s\ncash-out: ${OUT[r[3]][1]} after ${r[4]} s, KYC ${r[5]}\n\nWhat this means: ${r[1]} s after the drain started, this wallet received ${(+r[2]).toFixed(2)} test tokens from the victim. ${r[4]} s later it sent them on to ${r[3]==='offramp'?'an off-ramp, where crypto becomes bank money':r[3]==='swap'?'a swap, where they become another coin':'a bridge, to another blockchain'}. KYC ${r[5]}: ${KYCX[r[5]]||r[5]}. ${r[6]?'The model did not flag it, so this money escaped.':'The model flagged it.'} To stop the money, a flag must come within those ${r[4]} s.`};
+window.nodeText=nodeText;
 const cool=()=>{if(hot){hot.material.opacity=hot.userData.base;hot=null}tip.style.display='none'};
 gl.domElement.addEventListener('pointermove',e=>{cool();const o=pick(e);gl.domElement.style.cursor=o?'crosshair':'grab';if(!o)return;
  if(o.userData.node!==undefined)tip.textContent=nodeText(o.userData.node);else{hot=o;o.material.opacity=1;tip.textContent=explain(o.userData.i,o.userData.hop)}
@@ -599,6 +642,30 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
 <style>
   #real { grid-column:span 12; }
   #real .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:14px 0; }
+  #iterChart { font-size:12.5px; }
+  #iterChart svg text { font-size:8.5px !important; fill:#7C8599 !important; }
+  #iterTable { grid-column:span 12; } #iterTable table { font-size:12.5px; } #iterTable td.n, #iterTable th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #iterChart h3 { font-size:14px; margin:0 0 6px; }
+  #iterChart .leg { display:flex; flex-wrap:wrap; gap:14px; margin:0 0 8px; color:#B6BECF; font-size:12px; }
+  #iterChart .leg i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; }
+  #iterChart .glass { padding:10px 12px 4px; border-radius:16px; background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));
+    border:1px solid rgba(255,255,255,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.25); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  #iterChart table { font-size:12px; margin-top:10px; } #iterChart td, #iterChart th { padding:5px 8px; }
+  #real .rrow { display:grid; grid-template-columns:minmax(0,3fr) minmax(280px,2fr); gap:22px; align-items:stretch; margin-top:14px; }
+  #real .rrow > #iterChart { display:flex; flex-direction:column; } #real .rrow > #iterChart > .glass { flex:1; padding:14px 16px 6px !important; }
+  #real .rside { padding:14px 16px; border-radius:16px; background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));
+    border:1px solid rgba(255,255,255,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.25); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    display:flex; flex-direction:column; justify-content:flex-start; gap:14px; }
+  @media (max-width:900px) { #real .rrow { grid-template-columns:1fr; } }
+  #real .rside .cards { display:block; margin:0; }
+  #real .rside .cols { display:block; margin-top:14px; }
+  #real .mtab { width:100%; border-collapse:collapse; } #real .mtab td, #real .mtab th { padding:7px 10px; border-bottom:1px solid var(--line); }
+  #real .mtab td.n, #real .mtab th.n { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  #real .mtab tr.esc td.n { color:#FB7185; }
+  .qm { display:inline-grid; place-items:center; width:17px; height:17px; padding:0 !important; border-radius:50% !important; font-size:11px !important; line-height:1;
+    border:1px solid rgba(34,211,238,.5) !important; background:transparent !important; color:#67E8F9 !important; cursor:help; vertical-align:1px; margin-left:4px; }
+  .qpop { position:fixed; z-index:20; display:none; max-width:340px; padding:10px 12px; border-radius:10px; background:#080d12f5; border:1px solid rgba(34,211,238,.45);
+    color:#E6EAF2; font-size:12.5px; line-height:1.55; box-shadow:0 8px 30px rgba(0,0,0,.5); }
   #real .card2 { border:1px solid var(--line); border-radius:14px; padding:12px 14px; } #real .card2 b { display:block; font-size:28px; } #real .card2 span { color:#8B93A7; font-size:12px; }
   #real .card2:last-child { border-color:rgba(251,113,133,.5); grid-column:span 2; } #real .card2:last-child b { color:#FB7185; }
   #real .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; }
@@ -607,10 +674,20 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
 <script>
 (() => {
   const sec = document.createElement('section'); sec.id = 'real';
-  sec.innerHTML = '<h2>Results on the sample data (case T01)</h2><p class="dim" id="realMeta">Not run yet. Press Run exam or Auto mode.</p><div class="cards"></div><div class="cols"></div>';
+  sec.innerHTML = '<h2>Results on the sample data (case T01)</h2><div class="cards"></div><div class="cols"></div>';
   document.getElementById('loop').after(sec);
   const NAMES = ['Wallets caught', 'Wallets missed', 'False alarms', 'Precision', 'Recall', 'F1', 'False-alarm rate', 'Fraud value escaped'];
-  const draw = (v) => { sec.querySelector('.cards').innerHTML = NAMES.map((n, i) => `<div class="card2"><span>${n}</span><b>${v ? v[i] : '–'}</b></div>`).join(''); };
+  const HELP = [
+    'Fraud wallets the model flagged (true positives).',
+    'Fraud wallets the model did not flag (false negatives). These are the ones that got away.',
+    'Honest wallets the model flagged by mistake (false positives). Each one is a real customer blocked.',
+    'Of all flagged wallets, the share that really were fraud. High precision means few honest customers are blocked.',
+    'Of all fraud wallets, the share the model flagged. High recall means little fraud gets through.',
+    'One number that balances precision and recall (their harmonic mean), from 0 to 1.',
+    'Of all honest wallets, the share flagged by mistake.',
+    'Tokens: units of a throwaway test token that RedMule mints for each run on a local Solana runtime. They are not real money and not a real coin. This counts how many of the stolen tokens reached the missed receivers among the 78 wallets in the graph, out of all tokens drained from the victim.'];
+  const q = (i) => `<button class="qm" type="button" aria-label="What is ${NAMES[i]}?" data-help="${HELP[i].replace(/"/g, '&quot;')}">?</button>`;
+  const draw = (v) => { sec.querySelector('.cards').innerHTML = `<table class="mtab"><tr><th>Metric</th><th class="n">Value</th></tr>${NAMES.map((n, i) => `<tr${i === 7 ? ' class="esc"' : ''}><td>${n} ${q(i)}</td><td class="n">${v ? v[i] : '–'}</td></tr>`).join('')}</table>`; };
   const tbl = (head, rows) => `<div class="scroll"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const matrix = (c) => { sec.querySelector('.cols').innerHTML = `<div><h3>Confusion matrix (wallets)</h3>${tbl(['', 'Flagged', 'Not flagged'], [['Fraud', c ? c[0] : '–', c ? c[1] : '–'], ['Honest', c ? c[2] : '–', c ? c[3] : '–']])}</div>`; };
   draw(null); matrix(null);
@@ -620,7 +697,7 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
     const p = tp / (tp + fp || 1), r = tp / (tp + fn || 1); return { tp, fp, fn, tn, precision:p, recall:r, f1: tp ? 2 * p * r / (p + r) : 0, far: fp / (fp + tn || 1) }; };
   window.realRun = async (title, step) => {
     const S = await data;
-    if (!S) { sec.querySelector('#realMeta').textContent = 'sample_scores.json was not found.'; return null; }
+    if (!S) return null;
     const m = step || S.models[model], flag = m.scores.map((x) => x >= th);
     let tp = 0, fp = 0, fn = 0, tn = 0;
     S.fraud.forEach((y, i) => { if (y) flag[i] ? tp++ : fn++; else flag[i] ? fp++ : tn++; });
@@ -630,34 +707,66 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
     const prec = tp / (tp + fp || 1), rec = tp / (tp + fn || 1);
     draw([tp, fn, fp, pct(tp, tp + fp), pct(tp, tp + fn), tp ? (2 * prec * rec / (prec + rec)).toFixed(3) : '0.000', pct(fp, fp + tn), `${escaped.toFixed(2)} <small>of ${total.toFixed(2)} tokens</small>`]);
     matrix([tp, fn, fp, tn]);
-    sec.querySelector('#realMeta').textContent = `${title} · ${step ? step.change : 'model ' + M[model].name} (${m.rows ? 'trained on ' + m.rows.toLocaleString() + ' wallets, ' + m.trained_on : m.trained_on}) · threshold ${th.toFixed(2)} · ${S.fraud.length} test wallets · synthetic data · escaped value covers the 78 receivers in the graph`;
     window.flowUpdate?.(title, missed);
     return { ...evaluate(S, m.scores), escaped };
   };
   /* metric chart: one point per iteration */
-  const chart = document.createElement('div'); chart.id = 'iterChart'; sec.append(chart);
+  const chart = document.createElement('div'); chart.id = 'iterChart';
+  const iterSec = document.createElement('section'); iterSec.id = 'iterTable'; iterSec.innerHTML = '<h2>Metrics by iteration, table</h2><div class="body"></div>'; sec.after(iterSec);
+  const side = document.createElement('div'); side.className = 'rside'; side.append(sec.querySelector('.cards'), sec.querySelector('.cols'));
+  const row = document.createElement('div'); row.className = 'rrow'; row.append(chart, side); sec.append(row);
+  /* ? buttons: show the explanation in a small popover */
+  const pop = document.createElement('div'); pop.className = 'qpop'; document.body.append(pop);
+  document.addEventListener('click', (e) => { const b = e.target.closest('.qm'); if (!b) { pop.style.display = 'none'; return; }
+    pop.textContent = b.dataset.help; pop.style.display = 'block'; const r = b.getBoundingClientRect();
+    pop.style.left = Math.min(r.left, innerWidth - 360) + 'px'; pop.style.top = (r.bottom + 8) + 'px'; });
+  addEventListener('scroll', () => { pop.style.display = 'none'; }, { passive: true });
   const SERIES = [['Precision', 'precision', '#22D3EE'], ['Recall', 'recall', '#34D399'], ['F1', 'f1', '#FBBF24'], ['False-alarm rate', 'far', '#FB7185']];
   const plot = (pts) => {
-    const W = 900, H = 300, L = 46, R_ = 24, T = 14, B = 34, x = (i) => L + i * (W - L - R_) / 4, y = (v) => T + (1 - v) * (H - T - B);
-    chart.innerHTML = `<h3>Metrics by iteration</h3><p>${SERIES.map(([n, , c]) => `<span style="color:${c};margin-right:16px">● ${n}</span>`).join('')}</p>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
-      ${[0, .25, .5, .75, 1].map((v) => `<line x1="${L}" x2="${W - R_}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8B93A7">${v * 100}%</text>`).join('')}
-      ${['Baseline', 'Iter 1', 'Iter 2', 'Iter 3', 'Iter 4'].map((n, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#8B93A7">${n}</text>`).join('')}
-      ${SERIES.map(([n, k, c]) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map((v, i) => x(i) + ',' + y(v[k])).join(' ')}"/>` + pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v[k])}" r="4" fill="${c}"><title>${n}: ${(v[k] * 100).toFixed(1)}%</title></circle>`).join('')).join('')}
-      </svg>${pts.length ? `<div class="scroll"><table><tr><th>Iteration</th>${SERIES.map((q) => `<th>${q[0]}</th>`).join('')}<th>Missed</th></tr>${pts.map((v) => `<tr><td>${v.name}: ${v.change}</td>${SERIES.map((q) => `<td>${(v[q[1]] * 100).toFixed(1)}%</td>`).join('')}<td>${v.fn}</td></tr>`).join('')}</table></div>` : '<p class="dim">Press Auto mode to fill this chart.</p>'}`;
+    const W = 760, H = 290, L = 44, R_ = 18, T = 12, B = 30, x = (i) => L + i * (W - L - R_) / 4, y = (v) => T + (1 - v) * (H - T - B);
+    const defs = SERIES.map(([, k, c]) => `<linearGradient id="ga_${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')
+      + `<filter id="glassGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    const series = SERIES.map(([n, k, c]) => {
+      if (!pts.length) return '';
+      const line = pts.map((v, i) => x(i) + ',' + y(v[k])).join(' ');
+      const area = `${x(0)},${y(0)} ${line} ${x(pts.length - 1)},${y(0)}`;
+      return `<polygon points="${area}" fill="url(#ga_${k})"/>`
+        + `<polyline fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glassGlow)" points="${line}"/>`
+        + `<polyline fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>`
+        + `<polyline fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6" points="${line}" transform="translate(0,-.8)"/>`
+        + pts.map((v, i) => `<g><circle cx="${x(i)}" cy="${y(v[k])}" r="5.5" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".7" stroke-width="1"/><circle cx="${x(i) - 1.2}" cy="${y(v[k]) - 1.4}" r="1.6" fill="#fff" fill-opacity=".75"/><title>${n}: ${(v[k] * 100).toFixed(1)}%</title></g>`).join('');
+    }).join('');
+    chart.innerHTML = `<div class="glass"><h3>Metrics by iteration</h3><p class="leg">${SERIES.map(([n, , c]) => `<span><i style="background:${c};box-shadow:0 0 8px ${c}"></i>${n}</span>`).join('')}</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><defs>${defs}</defs>
+      ${[0, .25, .5, .75, 1].map((v) => `<line x1="${L}" x2="${W - R_}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#8B93A7">${v * 100}%</text>`).join('')}
+      ${['Baseline', 'Iter 1', 'Iter 2', 'Iter 3', 'Iter 4'].map((n, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="#8B93A7">${n}</text>`).join('')}
+      ${series}</svg></div>${pts.length ? '' : '<p class="dim">Press Auto mode to fill this chart.</p>'}`;
+    iterSec.querySelector('.body').innerHTML = pts.length ? `<div class="scroll"><table><tr><th>Iteration</th><th>Change</th>${SERIES.map((q) => `<th class="n">${q[0]}</th>`).join('')}<th class="n">Missed</th></tr>${pts.map((v) => `<tr><td>${v.name}</td><td class="dim">${v.change}</td>${SERIES.map((q) => `<td class="n">${(v[q[1]] * 100).toFixed(1)}%</td>`).join('')}<td class="n">${v.fn}</td></tr>`).join('')}</table></div>` : '<p class="dim">Press Auto mode to fill this table.</p>';
   };
   plot([]);
   /* Auto mode: replay the really trained models, one per iteration */
   const auto = document.getElementById('auto'), loop = document.getElementById('loop');
   let running = false;
+  /* Agent step: the agent picks features and train set; the server trains XGBoost and scores T01.
+     The agent sees practice-set results only, never T01. */
+  const KEY = (() => { try { return localStorage.getItem('redmule_key') || 'ws_demo_keane_payments'; } catch { return 'ws_demo_keane_payments'; } })();
+  const llmStep = async (history) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 180000);
+    try {
+      const r = await fetch((window.REDMULE_API_BASE || '') + '/api/autofeat/step', { method:'POST', headers:{ 'Content-Type':'application/json', 'X-API-Key': KEY }, body: JSON.stringify({ history }), signal: ctl.signal });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((j && j.detail) || ('HTTP ' + r.status));
+      return j;
+    } finally { clearTimeout(t); }
+  };
+  const ITER = 4;
   auto.onclick = async () => {
     if (running) { running = false; return; }
     const S = await data; if (!S?.iterations) return;
     running = true; auto.textContent = '■ Stop'; loop.hidden = false;
-    loop.querySelector('h2').innerHTML = 'Auto mode: one trained model per iteration <span class="pill">pre-trained, replayed</span>';
-    [board, hist].forEach((x) => { x.style.display = 'none'; });
+    loop.querySelector('h2').innerHTML = 'Auto mode: the agent picks the features each iteration <span class="pill">Agent · real XGBoost training</span>';
+    board.style.display = 'none'; hist.style.display = ''; hist.replaceChildren(); clearSteps();
     const log = loop.querySelector('#log'), its = loop.querySelector('#its'), stages = [...loop.querySelectorAll('.stage')];
-    ['1 Add change', '2 Train', '3 Score', '4 Compare', '5 Next'].forEach((t, i) => { stages[i].textContent = t; });
+    ['1 Agent picks features', '2 Train', '3 Score', '4 Compare', '5 Next'].forEach((t, i) => { stages[i].textContent = t; });
     log.textContent = ''; its.innerHTML = '<tr><th>Iteration</th><th>Recall</th><th>Precision</th><th>Missed</th></tr>';
     const say = (t) => { log.textContent += t + '\n'; log.scrollTop = log.scrollHeight; };
     const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); if (!running) throw 0; };
@@ -665,19 +774,65 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
     document.getElementById('flow').scrollIntoView({ behavior:'smooth' });
     const pts = []; plot(pts);
     const pc = (v) => (v * 100).toFixed(1) + '%';
+    const history = [], rowsOut = [];
+    const record = (step, v) => {
+      const prev = pts.at(-1);
+      pts.push({ ...v, name: step.name, change: step.change }); plot(pts);
+      const d = (k) => { const x = (v[k] - prev[k]) * 100; return `${x >= 0 ? '+' : ''}${x.toFixed(1)} pts`; };
+      say(`  Compare: recall ${pc(v.recall)}, precision ${pc(v.precision)}, missed ${v.fn}` + (prev ? ` (vs ${prev.name}: recall ${d('recall')}, precision ${d('precision')}, missed ${prev.fn} → ${v.fn})` : ' (baseline, nothing to compare yet)'));
+      const tr = its.insertRow(); [step.name, pc(v.recall), pc(v.precision), v.fn].forEach((c) => { tr.insertCell().textContent = c; });
+      return prev;
+    };
+    /* "Analyse your model, step by step": tick the 7 checks for this iteration, then keep them as one toggle */
+    const pctS = (v) => (v * 100).toFixed(1) + '%';
+    const guideChecks = (v, prev, info) => {
+      const far = v.fp / ((v.fp + v.tn) || 1);
+      const gate = v.recall >= 0.95 && v.precision >= 0.95 && far <= 0.01;
+      const missedR = R.filter((r) => r[6]), fast = missedR.filter((r) => r[4] < 30).length;
+      const top = (k, f) => { const c = {}; missedR.forEach((r) => { const x = f(r); c[x] = (c[x] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return e ? `${e[1]} of ${missedR.length} ${k} ${e[0]}` : ''; };
+      return [
+        [gate, gate ? `PASS: recall ${pctS(v.recall)}, precision ${pctS(v.precision)}, false alarms ${pctS(far)}` : `Gate needs recall and precision ≥ 95%, false alarms ≤ 1% (now ${pctS(v.recall)}, ${pctS(v.precision)}, ${pctS(far)})`],
+        [!prev || (v.fn <= prev.fn && v.recall >= prev.recall - 0.005), prev ? `Missed ${prev.fn} → ${v.fn}, recall ${pctS(prev.recall)} → ${pctS(v.recall)}` : 'First run: nothing to compare yet'],
+        [v.fn === 0, v.fn === 0 ? 'No fraud wallet missed' : `${v.fn} fraud wallets missed, ${v.fp} honest wallets flagged`],
+        [fast === 0, fast === 0 ? 'No missed receiver cashed out within 30 s' : `${fast} missed receivers cashed out within 30 s`],
+        [missedR.length === 0, missedR.length === 0 ? 'No missed receivers in the graph' : `Repeated pattern: ${top('cashed out via', (r) => OUT[r[3]][1])}; ${top('had KYC', (r) => r[5])}`],
+        [true, info.features ? `${info.features.length} features, no after-cash-out column: ${info.features.join(', ')}` : 'Fixed rule, no training data'],
+        [true, info.next || 'Final check: a developer reviews before release'],
+      ];
+    };
+    const runGuide = async (name, v, prev, info) => {
+      clearSteps(); const ev = guideChecks(v, prev, info);
+      for (let k = 0; k < 7; k++) { gRows[k].classList.add('sel'); await wait(260); checkStep(k, ...ev[k]); gRows[k].classList.remove('sel'); }
+      const fixes = ev.filter((c) => !c[0]).length;
+      addToggle(name, `${fixes ? fixes + ' to fix' : 'all checks pass'} · recall ${pctS(v.recall)}, missed ${v.fn}`, ev,
+        info.features ? `Agent change: ${info.change}\nWhy: ${info.reasoning}` : 'Baseline: fixed rule, no training');
+    };
     try {
-      for (const step of S.iterations) {
-        say(`${step.name}: ${step.change}`); stage(0); await wait(700);
-        stage(1); say(step.rows ? `  Trained on ${step.rows.toLocaleString()} wallets, ${step.features} features` : '  No training'); await wait(700);
-        stage(2); const v = await window.realRun(step.name, step); await wait(900);
-        stage(3); const prev = pts.at(-1);
-        pts.push({ ...v, name: step.name, change: step.change }); plot(pts);
-        say(`  Recall ${pc(v.recall)}, precision ${pc(v.precision)}, missed ${v.fn}` + (prev ? ` (was ${prev.fn})` : ''));
-        const tr = its.insertRow(); [step.name, pc(v.recall), pc(v.precision), v.fn].forEach((c) => { tr.insertCell().textContent = c; });
-        stage(4); await wait(2200);
+      const base = S.iterations[0];
+      say(`Baseline: ${base.change}`); stage(2); const v0 = await window.realRun(base.name, base); await wait(600);
+      stage(3); record(base, v0); await runGuide('Baseline', v0, null, { next: 'Next: the agent picks the first feature set' }); await wait(600);
+      for (let n = 1; n <= ITER; n++) {
+        const name = `Iteration ${n}`;
+        stage(0); say(`${name}: asking the agent which features to use…`);
+        const res = await llmStep(history); if (!running) throw 0;
+        const c = res.choice, p = res.practice;
+        say(`  Agent choice: ${c.change}\n  Features (${c.features.length}): ${c.features.join(', ')}\n  Train set: ${c.train_set}\n  Why: ${c.reasoning}`);
+        stage(1); say(`  Trained on ${res.train_stats.wallets.toLocaleString()} wallets (${c.train_set}); practice set: recall ${pc(p.recall)}, precision ${pc(p.precision)}`); await wait(700);
+        const step = { name, change: c.change, scores: res.t01_scores, rows: res.train_stats.wallets, trained_on: c.train_set };
+        stage(2); const v = await window.realRun(name, step); await wait(700);
+        stage(3); const prev = record(step, v); await runGuide(name, v, prev, { ...c, next: n < ITER ? 'Next: the agent adjusts from practice-set results' : 'Final iteration: a developer reviews before release' }); await wait(600);
+        stage(4); say(prev && v.fn > prev.fn ? '  Next: more missed than before; the agent sees this on the practice set and adjusts' : '  Next: keep going from this choice');
+        history.push({ iteration: n, train_set: c.train_set, features: c.features, reasoning: c.reasoning, practice: p });
+        rowsOut.push({ name, c, stats: res.train_stats, v });
+        window.trainIterUpdate?.(rowsOut);
+        await wait(900);
       }
       say('Done. A developer reviews the result before release.');
-    } catch (e) { say('Stopped.'); }
+    } catch (e) {
+      if (e === 0) say('Stopped.');
+      else { say(`Agent loop failed: ${e.message || e}`); say('Showing the pre-trained replay instead (fixed feature choices, not chosen by an agent).');
+        try { for (const step of S.iterations.slice(1)) { say(`${step.name}: ${step.change}`); stage(2); const v = await window.realRun(step.name, step); await wait(700); stage(3); record(step, v); await wait(1200); } } catch { say('Stopped.'); } }
+    }
     stage(-1); running = false; auto.textContent = '⟳ Auto mode';
   };
 })();
@@ -689,10 +844,20 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
   const find = (t) => [...main.querySelectorAll(':scope > section')].find((x) => x.querySelector('h2')?.textContent.startsWith(t));
   const byId = (i) => document.getElementById(i);
   const TABS = {
-    'Analyse': [byId('flow'), byId('loop'), byId('guide'), byId('analytics'), find('Missed wallets'), find('Transfers'), byId('real')],
+    'Analyse': [byId('flow'), byId('loop'), byId('guide'), byId('analytics'), find('Missed wallets'), find('Transfers'), byId('real'), byId('iterTable')],
     'Tests': [byId('tests'), byId('ai')],
     'Run history': [byId('history'), find('Run history\u0000') || find('Detector under test')],
-    'Data': [byId('data')]
+    'Data': [byId('trainIter'), byId('data')]
+  };
+  window.trainIterUpdate = (rows) => {
+    const sec = byId('trainIter'), first = sec.querySelector('.scroll table');
+    const pc = (v) => (v * 100).toFixed(1) + '%', n = (v) => Number(v).toLocaleString();
+    const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
+    first.innerHTML = '<tr><th>Iteration</th><th>Train set</th><th class="n">Wallets</th><th class="n">Fraud wallets</th><th class="n">Post-drain fraud wallets</th><th>Features the agent chose</th><th class="n">Recall</th><th class="n">Precision</th><th class="n">Missed</th></tr>'
+      + rows.map((r) => `<tr><td>${r.name}</td><td class="mono">${esc(r.c.train_set)}</td><td class="n">${n(r.stats.wallets)}</td><td class="n">${n(r.stats.fraud_wallets)}</td><td class="n">${n(r.stats.post_drain_fraud_wallets)}</td><td>${r.c.features.length}: ${r.c.features.map(esc).join(', ')}</td><td class="n">${pc(r.v.recall)}</td><td class="n">${pc(r.v.precision)}</td><td class="n">${r.v.fn}</td></tr>`).join('');
+    byId('trainIterNote').textContent = 'Chosen by the agent in this Auto mode run. Recall, precision and missed are on case T01, which the agent never sees: it decides from practice-set results only.';
+    byId('trainIterLLM').innerHTML = '<h3 style="margin-top:14px">Why the agent chose each set</h3><ul class="dim" style="line-height:1.7">' + rows.map((r) => `<li><b>${esc(r.name)}: ${esc(r.c.change)}.</b> ${esc(r.c.reasoning)}</li>`).join('') + '</ul>';
+    [...sec.querySelectorAll('h3')].filter((h) => h.textContent === 'Analysis').forEach((h) => { h.textContent = 'Analysis of the pre-trained replay (fixed choices)'; });
   };
   const old = [...main.querySelectorAll(':scope > section')].filter((x) => x.querySelector('h2')?.textContent === 'Run history');
   TABS['Run history'].push(...old);
@@ -704,13 +869,14 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
   };
   Object.keys(TABS).forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => show(n); bar.append(b); });
   main.querySelector(':scope > .ctl').after(bar);
-  bar.after(byId('flow'), byId('loop'), byId('real'));
+  bar.after(byId('flow'), byId('loop'), byId('real'), byId('iterTable'));
   [main.querySelector('.big').closest('section'), byId('gate'), byId('coverage') || find('Coverage'), find('Caught vs escaped')].forEach((x) => x && (x.style.display = 'none'));
   const tabOf = (node) => Object.keys(TABS).find((n) => TABS[n].includes(node));
   byId('auto').addEventListener('click', () => show('Analyse'), true);
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
     const g = b.dataset.go, target = byId(g) || find('Coverage'); if (tabOf(target)) show(tabOf(target));
   }, true));
+  const mw = find('Missed wallets'); if (mw) { mw.id = 'missed'; byId('analytics').after(mw); }
   show('Analyse');
 })();
 </script>
@@ -725,13 +891,23 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
 <style>
   /* graph and Auto mode side by side, so the live update stays in view */
   main > #flow { grid-column:span 12; }
+  main > #missed { grid-column:span 6 !important; }
+  @media (max-width:900px) { main > #analytics, main > #missed { grid-column:span 12 !important; } }
   main > #loop { grid-column:span 12; }
   @media (min-width:1000px) {
     main:has(> #loop:not([hidden]):not(.tabhide)) > #flow { grid-column:span 8 !important; }
     main > #loop:not([hidden]) { grid-column:span 4; align-self:stretch; }
   }
-  #loop .loop { grid-template-columns:repeat(2,1fr); }
-  #loop #log { max-height:240px; overflow:auto; white-space:pre-wrap; }
+  #loop .loop { display:flex !important; align-items:center; gap:0; margin:6px 0 12px; }
+  #loop .stage { flex:1; position:relative; border:0 !important; background:none !important; padding:22px 0 0 !important; font-size:11px; color:var(--dim); text-align:center; white-space:nowrap; }
+  #loop .stage::before { content:''; position:absolute; top:4px; left:50%; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:#2a3348; border:1px solid #3b4660; z-index:1; }
+  #loop .stage::after { content:''; position:absolute; top:9px; left:50%; width:100%; height:1px; background:#2a3348; }
+  #loop .stage:last-child::after { display:none; }
+  #loop .stage.now { color:#E6EAF2 !important; }
+  #loop .stage.now::before { background:#22D3EE; border-color:#67E8F9; animation:stagePulse 1s ease-in-out infinite; }
+  @keyframes stagePulse { 0%,100% { box-shadow:0 0 4px 1px rgba(34,211,238,.6); } 50% { box-shadow:0 0 14px 5px rgba(34,211,238,.95); } }
+  @media (prefers-reduced-motion: reduce) { #loop .stage.now::before { animation:none; box-shadow:0 0 10px 3px rgba(34,211,238,.8); } }
+  #loop #log { max-height:460px; min-height:260px; overflow:auto; white-space:pre-wrap; font-size:13px; line-height:1.6; }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -739,6 +915,70 @@ window.flowUpdate=(title,missed)=>{const before=ran?count():'–'; paint(missed)
   :root { --mono:'Inter',system-ui,sans-serif !important; }
   *, *::before, *::after, svg text { font-family:'Inter',system-ui,sans-serif !important; }
   table, .mono, [class*="score"] { font-variant-numeric:tabular-nums; }
+</style>
+<style>
+  .llmA { display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:18px; padding-top:16px; border-top:1px dashed rgba(255,255,255,.1); }
+  .llmA > button { padding:9px 26px !important; border-radius:999px !important; border:1px solid rgba(34,211,238,.55) !important;
+    background:linear-gradient(180deg,rgba(34,211,238,.18),rgba(34,211,238,.06)) !important; color:#A5F3FC !important; font-weight:600; letter-spacing:.02em;
+    box-shadow:0 0 18px rgba(34,211,238,.18); cursor:pointer; }
+  .llmA > button:hover { box-shadow:0 0 26px rgba(34,211,238,.38); }
+  .llmA > button[disabled] { opacity:.6; cursor:wait; }
+  .llmA .out { width:100%; text-align:left; font-size:13px; line-height:1.6; }
+  .llmA .out:empty { display:none; }
+  .llmA .grid { display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(0,3fr) minmax(200px,1fr); gap:14px; align-items:stretch; }
+  @media (max-width:1000px) { .llmA .grid { grid-template-columns:1fr; } }
+  .llmA .card { padding:14px 16px; border-radius:14px; background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+    border:1px solid rgba(255,255,255,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); }
+  .llmA .lbl2 { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:#8B93A7; margin-bottom:6px; }
+  .llmA .sum { border-color:rgba(34,211,238,.35); } .llmA .sum p { margin:0; color:#E6EAF2; font-weight:500; }
+  .llmA .pts { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+  .llmA .pt { padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); color:#C9D0DE; }
+  .llmA .pt b { display:block; color:#67E8F9; font-size:11px; margin-bottom:2px; }
+  .llmA .fd { border-color:rgba(255,255,255,.7); }
+  .llmA .nx { border-color:rgba(251,191,36,.4); } .llmA .nx p { margin:0; color:#FDE68A; }
+  .llmA .er { color:#FB7185; }
+</style>
+<script>
+/* "Analyse" button in the centre of each results section: the agent explains what the section shows.
+   Uses /api/autofeat/analyse; this is separate from Auto mode, nothing here feeds the model choices. */
+(() => {
+  const IDS = ['real', 'iterTable', 'analytics', 'missed', 'tests', 'trainIter'];
+  const KEY = (() => { try { return localStorage.getItem('redmule_key') || 'ws_demo_keane_payments'; } catch { return 'ws_demo_keane_payments'; } })();
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const attach = () => IDS.forEach((id) => {
+    const sec = document.getElementById(id); if (!sec || sec.querySelector(':scope > .llmA')) return;
+    const box = document.createElement('div'); box.className = 'llmA';
+    box.innerHTML = '<button type="button">✦ Analyse</button><div class="out"></div>';
+    sec.append(box);
+    const btn = box.firstChild, out = box.lastChild;
+    btn.onclick = async () => {
+      const title = sec.querySelector('h2')?.textContent.replace(/\s*\?\s*$/, '') || id;
+      const clone = sec.cloneNode(true); clone.querySelectorAll('.llmA, .qm, svg, script, style').forEach((x) => x.remove());
+      const content = clone.innerText || clone.textContent;
+      btn.disabled = true; btn.textContent = 'Analysing…'; out.innerHTML = '';
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+        const r = await fetch((window.REDMULE_API_BASE || '') + '/api/autofeat/analyse', { method:'POST', headers:{ 'Content-Type':'application/json', 'X-API-Key': KEY },
+          body: JSON.stringify({ title, content: content.replace(/\n{3,}/g, '\n\n').slice(0, 19000) }), signal: ctl.signal }).finally(() => clearTimeout(t));
+        const j = await r.json().catch(() => null);
+        if (!r.ok) throw new Error((j && j.detail) || ('HTTP ' + r.status));
+        out.innerHTML = `<div class="grid"><div class="card sum"><div class="lbl2">Summary</div><p>${esc(j.summary)}</p></div>`
+          + `<div class="card fd"><div class="lbl2">Findings</div><div class="pts">${(j.points || []).map((p, i) => `<div class="pt"><b>${i + 1}</b>${esc(p)}</div>`).join('')}</div></div>`
+          + `<div class="card nx"><div class="lbl2">Next step</div><p>${esc(j.next_step)}</p></div></div>`;
+      } catch (e) {
+        out.innerHTML = `<span class="er">Analysis unavailable: ${esc(e.name === 'AbortError' ? 'timed out' : (e.message || e))}</span>`;
+      }
+      btn.disabled = false; btn.textContent = '✦ Analyse again';
+    };
+  });
+  if (document.readyState === 'complete') attach(); else addEventListener('load', attach);
+})();
+</script>
+<style>
+  /* brighter, larger tab labels */
+  #wbTabs button { color:#E6EAF2 !important; font-size:15.5px !important; }
+  #wbTabs button:hover { color:#FFFFFF !important; }
+  #wbTabs button.on { color:#070B14 !important; }
 </style>
 </body>
 </html>

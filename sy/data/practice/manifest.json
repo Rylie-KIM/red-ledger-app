@@ -1,0 +1,10 @@
+{
+  "name": "practice",
+  "seed": 202,
+  "scenarios": 80,
+  "transactions": 8844,
+  "wallets": 3491,
+  "fraud_wallets": 1135,
+  "private_mode": false,
+  "executed": "litesvm"
+}

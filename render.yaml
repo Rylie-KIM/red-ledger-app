@@ -17,3 +17,25 @@ services:
         generateValue: true
       - key: REDMULE_API_KEYS
         generateValue: true
+
+  # Python workspace API + agent endpoints (Auto mode feature selection, Analyse, MCP activity), used by the public site.
+  # Set ANTHROPIC_API_KEY and REDMULE_LLM_MODEL in the Render dashboard (Environment tab); they are never in the repo.
+  # Free instances sleep when idle and the SQLite workspace resets on each deploy (baseline models are re-seeded).
+  - type: web
+    name: redmule-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-backend.txt
+    startCommand: bash scripts/render-start.sh
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: REDMULE_LLM_MODEL
+        sync: false
+      - key: AGENT_CALLS_PER_CLIENT_HOUR
+        value: "40"
+      - key: AGENT_CALLS_PER_DAY
+        value: "500"

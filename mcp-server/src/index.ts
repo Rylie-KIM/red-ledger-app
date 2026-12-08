@@ -38,7 +38,7 @@ async function httpJson(base: string, key: string, method: "GET" | "POST", route
   try {
     res = await fetch(url, {
       method,
-      headers: { "X-API-Key": key, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      headers: { "X-API-Key": key, "X-RedMule-Client": "mcp", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });

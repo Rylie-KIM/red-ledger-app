@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, routes_devnet, routes_exam, routes_models, routes_runs, routes_schema, routes_train
+from . import activity, config, db, routes_autofeat, routes_devnet, routes_exam, routes_models, routes_runs, routes_schema, routes_train
 from .auth import require_key
 
 log = logging.getLogger("redmule.api")
@@ -39,6 +39,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="RedMule workspace API", version="2.0", lifespan=lifespan)
 app.add_exception_handler(routes_exam.ExamPassthrough, routes_exam.passthrough_handler)  # type: ignore[arg-type]
+app.middleware("http")(activity.record)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 public = APIRouter(prefix="/api")
@@ -54,7 +55,7 @@ protected = APIRouter(prefix="/api", dependencies=[Depends(require_key)])
 
 
 for r in (routes_train.router, routes_models.router, routes_exam.router, routes_runs.router, routes_schema.router,
-          routes_devnet.router):
+          routes_devnet.router, routes_autofeat.router, activity.router):
     protected.include_router(r)
 
 app.include_router(public)

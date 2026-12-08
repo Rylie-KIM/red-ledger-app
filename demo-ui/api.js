@@ -1,7 +1,7 @@
 // RedMule workspace API client. GET helpers return null on failure so static mode keeps working;
 // POST helpers throw an Error carrying the server's detail message (plus status / retryAfter).
 (function () {
-  const BASE = location.origin;
+  const BASE = window.REDMULE_API_BASE || location.origin;
   // Demo auth only: the workspace key is a local demo value, not a secret.
   const DEFAULT_KEY = 'ws_demo_keane_payments';
   const TIMEOUT_MS = 8000;
@@ -87,10 +87,10 @@
     return null;
   }
 
-  async function post(path, body) {
+  async function post(path, body, ms) {
     let r;
     try {
-      r = await timedFetch(BASE + path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) }, TIMEOUT_MS);
+      r = await timedFetch(BASE + path, { method: 'POST', headers: headers(true), body: JSON.stringify(body ?? {}) }, ms || TIMEOUT_MS);
     } catch (e) {
       if (e && e.timeout) {
         const err = new Error('No response ' + e.message + '; the server may still finish the request.');
@@ -119,6 +119,7 @@
     lastHealth: () => lastHealth,
     get,
     post,
+    postLong: (path, body) => post(path, body, 90000),
     summary: () => get('/api/summary'),
     devnetLatest: () => get('/api/devnet/latest'),
     runs: () => get('/api/runs'),

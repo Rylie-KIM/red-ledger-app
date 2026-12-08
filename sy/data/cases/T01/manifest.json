@@ -1,0 +1,10 @@
+{
+  "name": "cases/T01",
+  "seed": 9001,
+  "scenarios": 9,
+  "transactions": 1448,
+  "wallets": 704,
+  "fraud_wallets": 251,
+  "private_mode": false,
+  "executed": "litesvm"
+}

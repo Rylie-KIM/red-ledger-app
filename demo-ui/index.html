@@ -16,7 +16,8 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <!-- RedMule API hook START -->
-<script src="api.js"></script>
+<script src="apibase.js?v=1"></script>
+<script src="api.js?v=4"></script>
 <script>
 window.__redmuleLiveData = async function () {
   const badge = document.getElementById('apiBadge');
@@ -267,12 +268,12 @@ window.__redmuleLiveData = async function () {
 <!-- ================= HEADER + TICKER ================= -->
 <header id="hdr">
   <a class="brand" href="#landing" aria-label="RedMule home">
-    <canvas id="orbLogo" width="160" height="160" aria-hidden="true" style="width:34px;height:34px;border-radius:50%;box-shadow:0 0 16px #3ef0cf77"></canvas>
+    <canvas id="orbLogo" width="160" height="160" aria-hidden="true" style="width:44px;height:44px;border-radius:50%;box-shadow:0 0 22px #3ef0cfaa, 0 0 6px #ffffff55"></canvas>
     <b>RedMule</b><small>v0.1 · Solana devnet</small>
   </a>
   <nav>
     <a href="#workbench"><span>01</span>Workbench</a>
-    <!-- RedMule API hook START --><a href="#dashboard"><span>02</span>Dashboard</a><!-- RedMule API hook END -->
+    <!-- RedMule API hook START --><a href="#dashboard"><span>02</span>MCP run analysis</a><!-- RedMule API hook END -->
   </nav>
   <span class="status" id="status">SAMPLE DATA</span>
   <!-- RedMule API hook START --><span class="api-badge" id="apiBadge">static mode</span><!-- RedMule API hook END -->
@@ -353,7 +354,7 @@ window.__redmuleLiveData = async function () {
 
 <!-- ================= 06 WORKBENCH (prototype components) ================= -->
 <section id="workbench">
-  <div class="sec-head"><div class="idx">WORKBENCH</div><h2>Walk through the model, test by test.</h2></div>
+  
   <iframe id="wbFrame" src="workbench.html" title="Prototype workbench with sample data" scrolling="no" style="display:block;width:100%;height:900px;border:0;color-scheme:normal"></iframe>
   <script>
   (() => {
@@ -366,7 +367,7 @@ window.__redmuleLiveData = async function () {
   </script>
 </section>
 <section id="dashboard">
-  <iframe id="dashFrame" title="Developer dashboard" data-src="dashboard.html?embed=1"></iframe>
+  <iframe id="dashFrame" title="MCP run analysis" data-src="dashboard.html?embed=1"></iframe>
 </section>
 
 
@@ -615,7 +616,7 @@ document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
   const realResults = !!(results && results.models), realGraph = !!(tx && scores);
   const R = realResults ? results : SAMPLE_RESULTS;
   const graph = realGraph ? { tx, scores } : sampleGraph();
-  if (realResults && realGraph) { $('#status').textContent = 'LIVE RESULTS'; $('#status').classList.add('live'); }
+  if (realResults && realGraph) { $('#status').textContent = 'REAL DATA'; $('#status').title = 'Results and the devnet graph come from real files (results.json, devnet_tx.csv, devnet_scores.csv), not sample data'; $('#status').classList.add('live'); }
   else $('#status').title = 'Missing: ' + [!realResults && 'results.json', !tx && 'devnet_tx.csv', !scores && 'devnet_scores.csv'].filter(Boolean).join(', ');
   buildTicker(R, realResults, graphFacts(graph.tx), realGraph);
   try { buildHero(graph, realGraph); } catch (e) { console.warn('Hero could not render:', e); }
@@ -1200,5 +1201,27 @@ window.__heroResolve({ build });
 </script>
 <style>#apiBadge:not(.live) { display:none !important; }</style>
 <style>#workbench .sec-head h2 { white-space:nowrap; max-width:none; font-size:clamp(22px,3.4vw,46px); }</style>
+<style>
+  /* brighter, larger logo and tab labels */
+  #orbLogo { filter:brightness(1.75) saturate(1.25) contrast(1.05); }
+  header .brand b { font-size:18px; color:#FFFFFF; letter-spacing:-.01em; }
+  header .brand small { color:#A9B1C3; }
+  header nav a { font-size:15px !important; color:#E6EAF2 !important; }
+  header nav a span { font-size:12px !important; color:#A9B1C3 !important; }
+  header nav a:hover, header nav a.tabsel { color:#FFFFFF !important; }
+  .status { font-size:12px; color:#C9D0DE; }
+  /* larger header bar, more room between the two main tabs */
+  :root { --hdr:72px !important; }
+  header { padding-left:32px !important; padding-right:32px !important; gap:28px !important; }
+  header nav { gap:44px !important; }
+  header nav a { font-size:16px !important; padding-bottom:8px !important; }
+  header nav a span { font-size:12.5px !important; margin-right:8px !important; }
+  #orbLogo { width:50px !important; height:50px !important; }
+  header .brand { gap:12px !important; } header .brand b { font-size:20px !important; }
+  header .brand small { font-size:12px !important; }
+  .status { font-size:12.5px !important; letter-spacing:.08em; }
+  .api-badge { font-size:12px !important; padding:5px 12px !important; }
+  header .ghost { font-size:13.5px !important; padding:9px 16px !important; border-radius:999px !important; }
+</style>
 </body>
 </html>
