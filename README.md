@@ -16,13 +16,13 @@
   <img alt="Tests" src="https://img.shields.io/badge/tests-63%20passing-14F195?style=flat-square">
 </p>
 
-[Demo video](#demo) · [Results](#the-result-in-one-table) · [Devnet proof](#real-solana-devnet-run) · [Architecture](#architecture) · [Run it](#run-it-in-two-commands) · [API](#api-endpoints) · [API proof](docs/API_PROOF.md) · [Claude Code](#use-it-from-claude-code) · [What's not built](#what-is-mocked-or-not-built-yet)
+[Users & problem](#users--problem) · [Results](#the-result-in-one-table) · [Architecture](#architecture) · [Key decisions](#key-decisions) · [Economics](#economics--positioning) · [Devnet proof](#real-solana-devnet-run) · [Run it](#run-it-in-two-commands) · [API](#api-endpoints) · [API proof](docs/API_PROOF.md) · [Claude Code](#use-it-from-claude-code) · [Limitations](#limitations--next-steps) · [Demo](#demo)
 
 <br>
 
-<a href="docs/media/redmule-auto-mode.mp4"><img src="docs/media/redmule-auto-mode.gif" alt="Auto mode in the RedMule Workbench: the wallet graph, five trained models in turn, and precision and recall charted by iteration" width="100%"></a>
+<a href="video/redmule_linkedin_20s.mp4"><img src="video/thumbnail.png" alt="RedMule 20-second demo video. Click to play." width="70%"></a>
 
-<sub><b>Auto mode on the live site</b> (<a href="docs/media/redmule-auto-mode.mp4">MP4</a>). Each iteration is a really trained model, trained beforehand and replayed. <a href="https://redmule.euanb08.workers.dev">Try it</a> · <a href="docs/media/redmule-demo.mp4">Earlier 2-minute narrated demo</a> (previous UI)</sub>
+<sub><b>20-second demo</b> (click the image to play the MP4) · <a href="https://redmule.euanb08.workers.dev">Try the live site</a></sub>
 
 <br><br>
 
@@ -37,6 +37,27 @@
 > **Our fraud model scored 100.0 on practice. On a hidden exam it had never seen, it scored 2.1.**
 >
 > RedMule is the hidden exam. It generates labelled Solana laundering traffic, grades a fraud detector on fresh exams that a coding agent can't read, shows exactly which fraud patterns slip through, and generates the training data that closes the gap.
+
+## Users & Problem
+
+- **Primary user:** security developers at Solana and multi-chain wallets (teams building warning and drain-detection models).
+- **Buyer:** the security or compliance lead who signs off a launch. The RedMule report is what the developer shows them.
+- **Problem:** AI coding agents write fraud models that cram the test set they can see, so a model that scores 100 on practice catches almost nothing on fraud it has never seen. Privacy Rings now hide transfer amounts, which makes amount-based rules blind as well.
+
+## My Solution
+
+Our fraud model scored 100.0 on practice but 2.1 on a hidden exam it had never seen. We built a hidden exam that is freshly generated each time and can't be read by a coding agent, then a loop that finds the weakest fraud pattern and retrains on data weighted towards it, which lifted the hidden-exam mean from 2.1 to 92.4.
+
+**Tech skills:** Python · FastAPI · SQLite · XGBoost · pandas · NumPy · TypeScript · Node.js · MCP (Model Context Protocol) · Solana web3.js · Three.js · Chart.js · Docker · pytest · vitest · Cloudflare Workers · Render
+
+## User needs & tasks
+
+| # | User need | Task (what the user does) | Success metric |
+| --- | --- | --- | --- |
+| N1 | Know whether the detector really generalises | Run a hidden exam and compare it with the practice score | Hidden-exam score and the overfit gap (practice minus hidden) |
+| N2 | Know which fraud pattern slips through | Read the coverage map and value escaped per pattern | Caught % per pattern, fraud value escaped |
+| N3 | Close the gap quickly | Generate targeted data, retrain, run a fresh exam | RedMule Score before → after one round (for example 40.0 → 73.0) |
+| N4 | Trust that the exam was not gamed | Scan the detector for label and seed references | Cheat scanner findings (file and line) |
 
 ## Architecture
 
@@ -63,6 +84,27 @@
 ```
 
 **Test results** (`make test`, run on the final code): **63 pytest tests passed** (18 core, 22 exam server, 23 workspace API). The MCP test client passed in local-fallback mode, and again in API mode against the live servers, with 9 tool calls. `scripts/integration_test.py` also passed, and every endpoint is shown with its real output in [`docs/API_PROOF.md`](docs/API_PROOF.md). The TypeScript `packages/` workspace passes its own **31 vitest tests** (`pnpm test`) on the same merged code.
+
+## Key decisions
+
+Most important first. "Cost" lists only what is known from the repo. "Not measured" means no number exists yet.
+
+| # | Need | Decision | Alternative given up | Cost | Concepts |
+| --- | --- | --- | --- | --- | --- |
+| 1 | N1, N4 | **Hidden exam on a separate server**: secret seed per exam, labels in memory only, single use | A fixed held-out test set, which a coding agent can learn | One more service to run and host. On the Render free plan it sleeps when idle and keeps exam state in memory | Train/test leakage, generalisation gap, threat model for a cheating agent |
+| 2 | N1 | **Domain randomisation** in the training data generator | Training on the simulator's fixed timing (Model A: 100 practice, 2.1 hidden) | Generator complexity. Compute cost not measured | Overfitting, feature importance (98.5% of Model A's weight on `age_seconds`), domain randomisation |
+| 3 | N1 | **Private mode**: amount-based features are withheld | Rules and features that rely on amounts | Gives up a strong signal on purpose, to match Privacy Rings | Feature selection under privacy constraints |
+| 4 | N2 | **Value-weighted score**: `100 × (1 − escape) × (1 − false alarms)` | Plain accuracy or recall per wallet | None | Metric design, cost-sensitive evaluation |
+| 5 | N4 | **Aggregate-only reports** and exams limited to 5 per hour per key | Per-wallet feedback and unlimited retries | Slower iteration for the user | Rate limiting, information leakage through feedback |
+| 6 | N3 | **Predict locally, submit scores only**, driven by an MCP server with 7 tools | Uploading the model to the exam server | None measured. A local fallback keeps three tools working when the API is down | MCP, separation of exam and detector, agent-in-the-loop workflow |
+
+## Economics & positioning
+
+- **Who pays:** the user (the security developer) and the buyer (the security or compliance lead) are different people. The developer starts for free, and the lead pays for the verified report.
+- **Revenue model (plan, not live):** the MCP server, generator and practice mode are free and open source. A paid tier would run the hidden exam on every deploy as a CI check, issue a "RedMule Verified" report and keep the exam bank refreshed (see [`docs/VISION.md`](docs/VISION.md)).
+- **Cost to run today:** hosting is the Cloudflare Worker for the site and Render for the exam server (free plan). Cost per user per month is **not measured**. Build tools for the hackathon were covered by participant credits.
+- **Positioning:** wallet screening tools (Range, Chainalysis, Elliptic) check wallets. RedMule stress-tests the rules and models that sit on top of that screening, so we treat them as partners, not competitors.
+- *Positioning graphs (2x2 map and price vs. feature range) are not drawn yet.*
 
 ## Why this matters now
 
@@ -336,13 +378,19 @@ curl -s -X POST localhost:8000/api/models/train -H "$K" -H 'Content-Type: applic
 
 ## Demo
 
+**20-second demo:** [`video/redmule_linkedin_20s.mp4`](video/redmule_linkedin_20s.mp4)
+
 **Auto mode (current UI):** [`docs/media/redmule-auto-mode.mp4`](docs/media/redmule-auto-mode.mp4)
+
+<a href="docs/media/redmule-auto-mode.mp4"><img src="docs/media/redmule-auto-mode.gif" alt="Auto mode in the RedMule Workbench: the wallet graph, five trained models in turn, and precision and recall charted by iteration" width="100%"></a>
+
+<sub>Each iteration is a really trained model, trained beforehand and replayed.</sub>
 
 **Earlier 2-minute video with voice-over** (shows the previous UI): [`docs/media/redmule-demo.mp4`](docs/media/redmule-demo.mp4)
 
 The narration in the demo video is voiced with **[ElevenLabs](https://elevenlabs.io)**. The product itself has no voice feature. An in-app voice is on the roadmap in [`docs/VISION.md`](docs/VISION.md).
 
-## What is mocked or not built yet
+## Limitations & next steps
 
 We'd rather you hear this from us:
 
