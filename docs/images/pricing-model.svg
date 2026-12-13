@@ -2,6 +2,9 @@
 <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B14"/><stop offset="1" stop-color="#0B1222"/></linearGradient>
 <radialGradient id="g1" cx=".25" cy=".1" r=".6"><stop offset="0" stop-color="#22D3EE" stop-opacity=".14"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
 <radialGradient id="g2" cx=".85" cy=".3" r=".6"><stop offset="0" stop-color="#818CF8" stop-opacity=".16"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient>
+<linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".38" stop-color="#fff" stop-opacity=".035"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".38"/></filter>
+<filter id="dg" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="2.5"/></filter>
 <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
 <rect width="1200" height="620" rx="18" fill="url(#bg)"/><rect width="1200" height="620" rx="18" fill="url(#g1)"/><rect width="1200" height="620" rx="18" fill="url(#g2)"/>
 <rect x=".5" y=".5" width="1199" height="619" rx="18" fill="none" stroke="rgba(255,255,255,.07)"/>
@@ -18,7 +21,7 @@
 <text x="1120.5" y="136" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="1">Public</text>
 <text x="1120.5" y="152" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="1">list price</text>
 <line x1="48" y1="160" x2="1152" y2="160" stroke="rgba(255,255,255,.12)"/>
-<rect x="38" y="170" width="1124" height="70" rx="12" fill="#22D3EE" opacity=".08"/>
+<rect x="38" y="170" width="1124" height="70" rx="16" fill="#22D3EE" fill-opacity=".07" stroke="#22D3EE" stroke-opacity=".35"/>
 <circle cx="56" cy="200" r="6" fill="#22D3EE"/><text x="74" y="204" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="19" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">RedMule</text>
 <text x="74" y="224" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">free OSS + planned paid CI tier</text>
 <circle cx="460.5" cy="199" r="10" fill="none" stroke="#5B6B82" stroke-width="2"/>
@@ -51,9 +54,11 @@
 <circle cx="955.5" cy="427" r="11" fill="#34D399"/><path d="M950.5 427 l4 4 l7 -8" stroke="#070B14" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1120.5" y="432" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="13" fill="#5B6B82" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="1">n/a</text>
 
-<circle cx="56" cy="516" r="8" fill="#34D399"/><text x="74" y="520" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">yes</text>
-<circle cx="130" cy="516" r="8" fill="none" stroke="#FBBF24" stroke-width="2"/><path d="M130 508 a8 8 0 0 1 0 16 z" fill="#FBBF24"/><text x="148" y="520" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">partly</text>
-<circle cx="226" cy="516" r="8" fill="none" stroke="#5B6B82" stroke-width="2"/><text x="244" y="520" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">no / not their focus</text>
+<rect x="48" y="489" width="79.3" height="26" rx="13" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="64" cy="502" r="5" fill="#34D399"/><circle cx="64" cy="502" r="5" fill="#34D399" filter="url(#dg)"/><text x="78" y="506" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0.4" opacity="1">yes</text>
+
+<rect x="135.3" y="489" width="100.6" height="26" rx="13" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="151.3" cy="502" r="5" fill="none" stroke="#FBBF24" stroke-width="1.6"/><path d="M151.3 497 a5 5 0 0 1 0 10 z" fill="#FBBF24"/><text x="165.3" y="506" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0.4" opacity="1">partly</text>
+
+<rect x="243.9" y="489" width="200.0" height="26" rx="13" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="259.9" cy="502" r="5" fill="none" stroke="#5B6B82" stroke-width="1.6"/><text x="273.9" y="506" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0.4" opacity="1">no / not their focus</text>
 
 <text x="48" y="572" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Chainalysis and Elliptic publish no list prices; both quote custom enterprise contracts (AWS Marketplace listings, third-party comparison).</text>
 <text x="48" y="592" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">RedMule&#x27;s paid tier is a plan in docs/VISION.md and has no price yet. Capability cells are our own assessment from public pages.</text>
