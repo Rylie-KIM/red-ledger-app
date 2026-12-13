@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B14"/><stop offset="1" stop-color="#0B1222"/></linearGradient>
+<radialGradient id="g1" cx=".25" cy=".1" r=".6"><stop offset="0" stop-color="#22D3EE" stop-opacity=".14"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx=".85" cy=".3" r=".6"><stop offset="0" stop-color="#818CF8" stop-opacity=".16"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<rect width="1200" height="780" rx="18" fill="url(#bg)"/><rect width="1200" height="780" rx="18" fill="url(#g1)"/><rect width="1200" height="780" rx="18" fill="url(#g2)"/>
+<rect x=".5" y=".5" width="1199" height="779" rx="18" fill="none" stroke="rgba(255,255,255,.07)"/>
+<text x="48" y="58" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#22D3EE" text-anchor="start" font-weight="500" letter-spacing="2" opacity="1">POSITIONING MAP</text>
+<text x="48" y="92" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="26" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">RedMule tests the detector. The incumbents screen the wallets.</text>
+<rect x="120" y="150" width="1020" height="540" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<line x1="630" y1="150" x2="630" y2="690" stroke="rgba(255,255,255,.12)" stroke-dasharray="5 6"/><line x1="120" y1="420" x2="1140" y2="420" stroke="rgba(255,255,255,.12)" stroke-dasharray="5 6"/>
+<text x="120" y="724" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="13" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">◀  Screens wallets and transactions</text>
+<text x="1140" y="724" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="13" fill="#94A3B8" text-anchor="end" font-weight="400" letter-spacing="0" opacity="1">Exams the detector itself  ▶</text>
+<text x="630" y="724" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="middle" font-weight="400" letter-spacing="2" opacity="1">WHAT IT DOES</text>
+<text transform="translate(58,690) rotate(-90)" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="13" fill="#94A3B8">◀  Enterprise contract, quote-based</text>
+<text transform="translate(58,150) rotate(-90)" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="13" fill="#94A3B8" text-anchor="end">Self-serve, free to start  ▶</text>
+<text transform="translate(86,420) rotate(-90)" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="middle" letter-spacing="2">HOW YOU BUY</text>
+<text x="140" y="180" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="1" opacity="1">Open data and free APIs</text>
+<text x="1120" y="180" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="end" font-weight="400" letter-spacing="1" opacity="1">Test and train before launch</text>
+<text x="140" y="674" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="1" opacity="1">Compliance suites</text>
+<text x="1120" y="674" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="end" font-weight="400" letter-spacing="1" opacity="1">Custom audits</text>
+<circle cx="930" cy="215" r="27" fill="#22D3EE" opacity=".55" filter="url(#glow)"/><circle cx="930" cy="215" r="17" fill="#22D3EE"/><circle cx="930" cy="215" r="17" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="906" y="220" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" fill="#E6EAF2" text-anchor="end" font-weight="600" letter-spacing="0" opacity="1">RedMule</text>
+<text x="906" y="241" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="end" font-weight="400" letter-spacing="0" opacity="1">hidden exam + targeted data</text>
+
+<circle cx="900" cy="365" r="12" fill="#FBBF24"/><circle cx="900" cy="365" r="12" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="876" y="370" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" fill="#E6EAF2" text-anchor="end" font-weight="600" letter-spacing="0" opacity="1">In-house test set</text>
+<text x="876" y="391" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="end" font-weight="400" letter-spacing="0" opacity="1">fixed hold-out, can be crammed</text>
+
+<circle cx="300" cy="590" r="13" fill="#818CF8"/><circle cx="300" cy="590" r="13" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="324" y="595" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Chainalysis</text>
+<text x="324" y="616" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">screening, custom pricing</text>
+
+<circle cx="480" cy="520" r="13" fill="#818CF8"/><circle cx="480" cy="520" r="13" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="504" y="525" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Elliptic</text>
+<text x="504" y="546" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">screening, custom pricing</text>
+
+<circle cx="290" cy="265" r="13" fill="none" stroke="#818CF8" stroke-width="2.5" stroke-dasharray="4 4"/><text x="314" y="270" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Range</text>
+<text x="314" y="291" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">screening API (unverified)</text>
+
+<text x="120" y="756" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Placement is our own qualitative assessment, not a measurement. Dashed outline: placement not independently checked (named in docs/VISION.md).</text>
+</svg>
