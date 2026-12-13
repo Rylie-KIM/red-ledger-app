@@ -63,27 +63,12 @@ Evidence and numbers: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Architecture
 
-```
-  Browser (demo-ui: workbench + dashboard)            Claude Code / Cursor
-                 │  X-API-Key                                │
-                 │                                    MCP server (7 tools)
-                 ▼                                           │
-  ┌──────────────────────────────────────────┐               │
-  │  Workspace API  :8000   FastAPI + SQLite  │◄──────────────┘
-  │  datasets · models · runs · schema maps   │
-  │  predicts locally, sends scores only      │
-  └──────────────────────┬───────────────────┘
-                         │  start exam (no labels) / submit scores
-                         ▼
-  ┌──────────────────────────────────────────┐
-  │  Hidden exam server  :8001                │
-  │  secret seed + labels in memory only      │
-  │  opaque wallet ids · single use · 5/hour  │
-  │  aggregate report · cheat scanner         │
-  └──────────────────────────────────────────┘
-        both import redmule/ (generator · features · scoring · training · insights)
-        devnet_tx.csv ◄── fanout.mjs (real Solana devnet run, run by hand, mainnet refused)
-```
+<img src="docs/images/architecture.svg" alt="Architecture slide: client, workspace API, hidden exam server, shared core and Solana devnet, with tech and cost driver per layer" width="100%">
+
+1. The client (demo UI, or Claude Code through the MCP server) calls the Workspace API.
+2. The Workspace API asks the hidden exam server to start an exam. It receives transactions and features with opaque ids and **no labels**.
+3. The API predicts locally with the team's model and sends back **scores only**.
+4. The exam server grades them against the labels it holds in memory and returns an aggregate report (score, coverage, hints).
 
 ## Key decisions
 

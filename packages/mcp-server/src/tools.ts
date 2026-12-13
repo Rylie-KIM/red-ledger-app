@@ -383,7 +383,7 @@ export async function visualise(c: ToolContext, args: { exam_id?: string; scenar
   return { url: null, note: "Scenario graph view is not built yet (demo-ui/ has the graph page). Pass exam_id for a coverage-map page." };
 }
 
-// ── run_model_demo (Hein's ringer.py Model A vs B) ───────────────────────────
+// ── run_model_demo (ringer.py Model A vs B) ───────────────────────────
 
 export async function runModelDemo(c: ToolContext, args: { private_mode?: boolean; demo_seed?: number }) {
   const script = join(c.repoRoot, "ringer.py");

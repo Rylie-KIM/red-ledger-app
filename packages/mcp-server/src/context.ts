@@ -10,7 +10,7 @@ export type ToolContext = {
   stateDir: string;
   examUrl: string;
   apiKey: string;
-  /** Repo root holding Hein's ringer.py (for run_model_demo) */
+  /** Repo root holding the team's ringer.py (for run_model_demo) */
   repoRoot: string;
   /** Wallet-count scale for locally generated data (keeps generation fast). */
   scale: number;

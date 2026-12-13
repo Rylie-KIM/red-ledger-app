@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B14"/><stop offset="1" stop-color="#0B1222"/></linearGradient>
+<radialGradient id="g1" cx=".25" cy=".1" r=".6"><stop offset="0" stop-color="#22D3EE" stop-opacity=".14"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx=".85" cy=".3" r=".6"><stop offset="0" stop-color="#818CF8" stop-opacity=".16"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<rect width="1200" height="700" rx="18" fill="url(#bg)"/><rect width="1200" height="700" rx="18" fill="url(#g1)"/><rect width="1200" height="700" rx="18" fill="url(#g2)"/>
+<rect x=".5" y=".5" width="1199" height="699" rx="18" fill="none" stroke="rgba(255,255,255,.07)"/>
+<text x="48" y="58" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#22D3EE" text-anchor="start" font-weight="500" letter-spacing="2" opacity="1">ARCHITECTURE</text>
+<text x="48" y="92" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="26" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Detector and exam stay apart: only scores cross the line</text>
+<text x="70" y="142" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="2" opacity="1">LAYER</text>
+<text x="262" y="142" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="2" opacity="1">COMPONENT AND ROLE</text>
+<text x="720" y="142" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="2" opacity="1">TECH</text>
+<text x="960" y="142" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="2" opacity="1">COST DRIVER</text>
+<line x1="48" y1="154" x2="1152" y2="154" stroke="rgba(255,255,255,.12)"/>
+<rect x="48" y="170" width="1104" height="84" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<rect x="48" y="170" width="5" height="84" rx="2.5" fill="#22D3EE"/>
+<circle cx="82" cy="212.0" r="14" fill="none" stroke="#22D3EE" stroke-width="2"/><text x="82" y="217.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="14" fill="#22D3EE" text-anchor="middle" font-weight="600" letter-spacing="0" opacity="1">1</text>
+
+<text x="110" y="218.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Client</text>
+
+<text x="292" y="207.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Demo UI: workbench + dashboard</text>
+<text x="292" y="227.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Claude Code or Cursor via MCP (7 tools)</text>
+<text x="720" y="207.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">HTML/JS · Three.js · Chart.js</text>
+<text x="720" y="227.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">TypeScript · MCP SDK</text>
+<text x="960" y="217.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Cloudflare Worker (static site)</text>
+<rect x="48" y="266" width="1104" height="84" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<rect x="48" y="266" width="5" height="84" rx="2.5" fill="#818CF8"/>
+<circle cx="82" cy="308.0" r="14" fill="none" stroke="#818CF8" stroke-width="2"/><text x="82" y="313.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="14" fill="#818CF8" text-anchor="middle" font-weight="600" letter-spacing="0" opacity="1">2</text>
+
+<text x="110" y="314.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Workspace API</text>
+
+<text x="292" y="303.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">API :8000: datasets, models, runs</text>
+<text x="292" y="323.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Predicts locally, sends scores only</text>
+<text x="720" y="303.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">FastAPI · SQLite · pydantic</text>
+<text x="720" y="323.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">XGBoost · pandas</text>
+<text x="960" y="313.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Hosting cost not measured</text>
+<rect x="48" y="362" width="1104" height="84" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<rect x="48" y="362" width="5" height="84" rx="2.5" fill="#FB7185"/>
+<circle cx="82" cy="404.0" r="14" fill="none" stroke="#FB7185" stroke-width="2"/><text x="82" y="409.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="14" fill="#FB7185" text-anchor="middle" font-weight="600" letter-spacing="0" opacity="1">3</text>
+
+<text x="110" y="410.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Hidden exam</text>
+
+<text x="292" y="399.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Exam :8001: secret seed, labels in memory</text>
+<text x="292" y="419.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Single use · 5 per hour · aggregate report</text>
+<text x="720" y="399.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">FastAPI · uvicorn</text>
+<text x="720" y="419.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Regex cheat scanner</text>
+<text x="960" y="399.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Render free plan (sleeps idle)</text>
+<text x="960" y="419.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Exam state kept in memory</text>
+<rect x="48" y="458" width="1104" height="84" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<rect x="48" y="458" width="5" height="84" rx="2.5" fill="#34D399"/>
+<circle cx="82" cy="500.0" r="14" fill="none" stroke="#34D399" stroke-width="2"/><text x="82" y="505.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="14" fill="#34D399" text-anchor="middle" font-weight="600" letter-spacing="0" opacity="1">4</text>
+
+<text x="110" y="506.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">redmule/ core</text>
+
+<text x="292" y="495.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Generator, features, scoring, training</text>
+<text x="292" y="515.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Imported by both servers and the CLI</text>
+<text x="720" y="495.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Python · XGBoost</text>
+<text x="720" y="515.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">pandas · NumPy</text>
+<text x="960" y="505.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">CPU time per exam: not measured</text>
+<rect x="48" y="554" width="1104" height="84" rx="12" fill="rgba(14,20,36,.55)" stroke="rgba(255,255,255,.07)"/>
+<rect x="48" y="554" width="5" height="84" rx="2.5" fill="#FBBF24"/>
+<circle cx="82" cy="596.0" r="14" fill="none" stroke="#FBBF24" stroke-width="2"/><text x="82" y="601.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="14" fill="#FBBF24" text-anchor="middle" font-weight="600" letter-spacing="0" opacity="1">5</text>
+
+<text x="110" y="602.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" fill="#E6EAF2" text-anchor="start" font-weight="600" letter-spacing="0" opacity="1">Solana devnet</text>
+
+<text x="292" y="591.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">fanout.mjs: real run, 1 → 12 mules → 1</text>
+<text x="292" y="611.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#E6EAF2" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Run by hand · mainnet is refused</text>
+<text x="720" y="601.0" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Node.js · @solana/web3.js</text>
+<text x="960" y="601.0" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94A3B8" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Devnet SOL only (free)</text>
+<line x1="872" y1="356" x2="872" y2="356" stroke="none"/><text x="48" y="670" font-family="'JetBrains Mono',ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B82" text-anchor="start" font-weight="400" letter-spacing="0" opacity="1">Flow: client → Workspace API → (exam without labels) → predict locally → (scores only) → aggregate report. The core is shared by all of them.</text>
+</svg>
