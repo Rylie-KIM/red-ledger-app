@@ -172,12 +172,7 @@ We'd rather you hear this from us:
 - Mule and collector keys exist in memory for one run and are never written to disk. The source key lives in `wallets.json`, which is gitignored.
 - All training and exam data is synthetic. Attack patterns follow public FATF typologies only.
 
-## Team
-
-- **Hein Htet Phyo**: ML (generator, features, Model A/B, hidden exam, scoring), the Solana devnet run, product direction and integration
-- **Seoyeon Kim**
-- **Euan Brown**: AI researcher (Prompt injection, model hijacking, and defence mechanisms), first-year undergrad looking to get into finance
-- **Melissa**
+## AI disclosure and credits
 
 **AI disclosure.** Built with AI coding agents, directed by a human at every step:
 - **Devin** wrote the backend (the `redmule/` core, hidden exam server, workspace API, MCP server, tests, Docker and scripts), using parallel sub-agents, and handled git.
