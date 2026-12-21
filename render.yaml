@@ -19,7 +19,8 @@ services:
         generateValue: true
 
   # Python workspace API + agent endpoints (Auto mode feature selection, Analyse, MCP activity), used by the public site.
-  # Set ANTHROPIC_API_KEY and REDMULE_LLM_MODEL in the Render dashboard (Environment tab); they are never in the repo.
+  # Set ANTHROPIC_API_KEY or MISTRAL_API_KEY, plus REDMULE_LLM_MODEL, in the Render dashboard (Environment tab); they are never in the repo.
+  # With only MISTRAL_API_KEY set the agent uses Mistral (e.g. REDMULE_LLM_MODEL=mistral-small-latest).
   # Free instances sleep when idle and the SQLite workspace resets on each deploy (baseline models are re-seeded).
   - type: web
     name: redmule-api
@@ -32,6 +33,8 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.11"
       - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
         sync: false
       - key: REDMULE_LLM_MODEL
         sync: false

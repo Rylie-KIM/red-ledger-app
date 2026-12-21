@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import anthropic
+import httpx
 import pandas as pd
 import time
 from collections import deque
@@ -151,34 +152,7 @@ def _ask_llm_once(history: list[HistoryItem], correction: str = "") -> dict[str,
         "required": ["features", "train_set", "change", "reasoning"],
         "additionalProperties": False,
     }
-    model_id = os.environ.get(MODEL_ENV, "").strip()
-    if not model_id:
-        raise HTTPException(503, f"Agent model is not configured: set {MODEL_ENV} in .env, then restart the backend")
-    try:
-        client = anthropic.Anthropic()
-        resp = client.messages.create(
-            model=model_id,
-            max_tokens=4000,
-            system=SYSTEM,
-            messages=[{"role": "user", "content": json.dumps(prompt, indent=1)}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-        )
-    except anthropic.AuthenticationError:
-        raise HTTPException(503, "Agent credentials are missing or invalid: set ANTHROPIC_API_KEY in .env, then restart the backend")
-    except anthropic.RateLimitError:
-        raise HTTPException(429, "Agent rate limit reached; try again shortly")
-    except anthropic.APIConnectionError:
-        raise HTTPException(503, "Agent API unreachable")
-    except anthropic.NotFoundError:
-        raise HTTPException(503, f"Agent model not found: check {MODEL_ENV} in .env")
-    except anthropic.APIStatusError as e:
-        raise HTTPException(502, f"Agent API error {e.status_code}")
-    except TypeError as e:  # no credentials resolved at all
-        raise HTTPException(503, "Agent credentials are missing: set ANTHROPIC_API_KEY in .env, then restart the backend")
-    if resp.stop_reason == "refusal":
-        raise HTTPException(502, "The agent declined the request")
-    text = next((b.text for b in resp.content if b.type == "text"), "")
-    out = json.loads(text)
+    out = _llm_json(SYSTEM, json.dumps(prompt, indent=1), schema)
     out["features"] = [f for f in dict.fromkeys(out["features"]) if f in FEATURES]
     if not out["features"]:
         raise HTTPException(502, "The agent returned no usable features")
@@ -236,10 +210,30 @@ def analyse(body: AnalyseIn) -> dict[str, Any]:
     return _llm_json(ANALYSE_SYSTEM, f"Section: {body.title}\n\n{body.content}", schema)
 
 
+PROVIDER_ENV = "REDMULE_LLM_PROVIDER"  # "anthropic" or "mistral"; unset = whichever API key is set
+MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
+
+
+def _provider() -> str:
+    p = os.environ.get(PROVIDER_ENV, "").strip().lower()
+    if p in ("anthropic", "mistral"):
+        return p
+    if os.environ.get("MISTRAL_API_KEY", "").strip() and not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return "mistral"
+    return "anthropic"
+
+
 def _llm_json(system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """Ask the configured LLM for one JSON object matching `schema`."""
     model_id = os.environ.get(MODEL_ENV, "").strip()
     if not model_id:
-        raise HTTPException(503, f"Agent model is not configured: set {MODEL_ENV} in .env, then restart the backend")
+        raise HTTPException(503, f"Agent model is not configured: set {MODEL_ENV} in the backend environment, then restart it")
+    if _provider() == "mistral":
+        return _mistral_json(model_id, system, user, schema)
+    return _anthropic_json(model_id, system, user, schema)
+
+
+def _anthropic_json(model_id: str, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
     try:
         resp = anthropic.Anthropic().messages.create(
             model=model_id,
@@ -249,17 +243,60 @@ def _llm_json(system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
         )
     except anthropic.AuthenticationError:
-        raise HTTPException(503, "Agent credentials are missing or invalid: set ANTHROPIC_API_KEY in .env, then restart the backend")
+        raise HTTPException(503, "Agent credentials were rejected: check ANTHROPIC_API_KEY in the backend environment (or set MISTRAL_API_KEY to use Mistral)")
     except anthropic.RateLimitError:
         raise HTTPException(429, "Agent rate limit reached; try again shortly")
     except anthropic.APIConnectionError:
         raise HTTPException(503, "Agent API unreachable")
     except anthropic.NotFoundError:
-        raise HTTPException(503, f"Agent model not found: check {MODEL_ENV} in .env")
+        raise HTTPException(503, f"Agent model not found: check {MODEL_ENV} in the backend environment")
     except anthropic.APIStatusError as e:
         raise HTTPException(502, f"Agent API error {e.status_code}")
     except TypeError:
-        raise HTTPException(503, "Agent credentials are missing: set ANTHROPIC_API_KEY in .env, then restart the backend")
+        raise HTTPException(503, "Agent credentials are missing: set ANTHROPIC_API_KEY or MISTRAL_API_KEY in the backend environment, then restart it")
     if resp.stop_reason == "refusal":
         raise HTTPException(502, "The agent declined the request")
-    return json.loads(next((b.text for b in resp.content if b.type == "text"), "{}"))
+    return _parse_json(next((b.text for b in resp.content if b.type == "text"), ""))
+
+
+def _mistral_json(model_id: str, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
+    key = os.environ.get("MISTRAL_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(503, "Agent credentials are missing: set MISTRAL_API_KEY in the backend environment, then restart it")
+    body = {
+        "model": model_id,
+        "max_tokens": 4000,
+        "temperature": 0.3,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema, "strict": True}},
+    }
+    try:
+        r = httpx.post(MISTRAL_URL, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=90)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Agent API unreachable")
+    if r.status_code == 401:
+        raise HTTPException(503, "Agent credentials were rejected: check MISTRAL_API_KEY in the backend environment")
+    if r.status_code == 429:
+        raise HTTPException(429, "Agent rate limit reached; try again shortly")
+    if r.status_code >= 400:
+        detail = r.text[:200].replace("\n", " ")
+        if r.status_code in (400, 404) and "model" in detail.lower():
+            raise HTTPException(503, f"Agent model not found: check {MODEL_ENV} in the backend environment")
+        raise HTTPException(502, f"Agent API error {r.status_code}")
+    try:
+        return _parse_json(r.json()["choices"][0]["message"]["content"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise HTTPException(502, "The agent returned an unreadable answer")
+
+
+def _parse_json(text: str) -> dict[str, Any]:
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = text.strip("`").removeprefix("json").strip()
+    try:
+        out = json.loads(text)
+    except ValueError:
+        raise HTTPException(502, "The agent returned an unreadable answer")
+    if not isinstance(out, dict):
+        raise HTTPException(502, "The agent returned an unreadable answer")
+    return out
